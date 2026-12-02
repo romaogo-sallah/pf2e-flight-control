@@ -42,6 +42,20 @@ test('arrow rotation combines fan course with relative route turn', () => {
   assert.throws(() => arrowRotationForRelativeTurn(8, 2), RangeError);
 });
 
+test('reachable fan geometry rotates with the starting course', () => {
+  const east = generateFlightFan({
+    heading: 2, currentSpeed: 60, remainingMovement: 60,
+    elevation: 5, targetElevation: 5
+  });
+  const south = generateFlightFan({
+    heading: 4, currentSpeed: 60, remainingMovement: 60,
+    elevation: 5, targetElevation: 5
+  });
+  const eastRotated = east.cells.map(cell => `${-cell.y},${cell.x}`).sort();
+  const southCells = south.cells.map(cell => `${cell.x},${cell.y}`).sort();
+  assert.deepEqual(southCells, eastRotated);
+});
+
 test('all rendered paths are adjacent and costs match', () => {
   const fan = generateFlightFan({
     x: 0, y: 0, heading: 2, currentSpeed: 60,

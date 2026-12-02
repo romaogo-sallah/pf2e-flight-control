@@ -34,7 +34,7 @@ export class FlightOverlay {
     if (!container) return;
 
     if (origin) {
-      const marker = new PIXI.Text('↑', new PIXI.TextStyle({
+      const marker = new PIXI.Text('⇧', new PIXI.TextStyle({
         fill: '#66e5ff',
         stroke: '#071a22',
         strokeThickness: 5,
@@ -80,7 +80,7 @@ export class FlightOverlay {
         strokeThickness: 4
       });
       const relativeTurn = (cell.heading - fanHeading + 8) % 8;
-      const text = new PIXI.Text('↑', style);
+      const text = new PIXI.Text('⇧', style);
       text.anchor.set(0.5);
       text.position.set(point.x, point.y);
       text.rotation = arrowRotationForRelativeTurn(relativeTurn, fanHeading);
