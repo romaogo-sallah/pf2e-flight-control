@@ -1,0 +1,77 @@
+export class FlightOverlay {
+  constructor() {
+    this.container = null;
+    this.clickHandler = null;
+  }
+
+  ensureContainer() {
+    if (this.container?.destroyed === false) return this.container;
+    if (!canvas?.interface) return null;
+    if (typeof canvas.interface.addChild === 'function') {
+      this.container = new PIXI.Container();
+      this.container.name = 'pf2e-flight-control-overlay';
+      canvas.interface.addChild(this.container);
+      return this.container;
+    }
+    return null;
+  }
+
+  clear() {
+    if (this.container) this.container.removeChildren().forEach(child => child.destroy());
+  }
+
+  destroy() {
+    this.clear();
+    this.container?.destroy();
+    this.container = null;
+  }
+
+  render(fan, onSelect) {
+    this.clear();
+    const container = this.ensureContainer();
+    if (!container || !fan?.cells?.length) return;
+    for (const cell of fan.cells) {
+      const point = canvas.grid.getCenterPoint({ i: cell.x, j: cell.y });
+      if (!point) continue;
+      const style = new PIXI.TextStyle({
+        fill: 0xf1c86b,
+        fontFamily: 'Arial',
+        fontSize: Math.max(18, canvas.grid.size / 2),
+        align: 'center'
+      });
+      const text = new PIXI.Text(cell.arrow, style);
+      text.anchor.set(0.5);
+      text.position.set(point.x, point.y);
+      text.eventMode = 'static';
+      text.cursor = 'pointer';
+      text.on('pointerover', () => this.showTooltip(cell, text));
+      text.on('pointerout', () => this.hideTooltip());
+      text.on('pointerdown', event => {
+        event?.stopPropagation?.();
+        onSelect?.(cell);
+      });
+      if (cell.options.length > 1) {
+        const dot = new PIXI.Graphics();
+        dot.beginFill(0xf1c86b).drawCircle(0, 0, 3).endFill();
+        dot.position.set(point.x + canvas.grid.size * 0.28, point.y - canvas.grid.size * 0.28);
+        container.addChild(dot);
+      }
+      container.addChild(text);
+    }
+  }
+
+  showTooltip(cell, target) {
+    const tooltip = document.querySelector('#pf2e-flight-control-tooltip');
+    if (!tooltip) return;
+    tooltip.innerHTML = `
+      <strong>${cell.direction} ${cell.remainingMovement} ft remaining</strong>
+      <div>Cost ${cell.cost} ft · elevation ${cell.elevation} ft · ${cell.turns} turns</div>
+      <div>${cell.path.map(p => `(${p.x},${p.y})`).join(' → ')}</div>`;
+    tooltip.hidden = false;
+  }
+
+  hideTooltip() {
+    const tooltip = document.querySelector('#pf2e-flight-control-tooltip');
+    if (tooltip) tooltip.hidden = true;
+  }
+}

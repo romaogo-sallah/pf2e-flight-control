@@ -1,0 +1,66 @@
+.pf2e-flight-control {
+  position: fixed;
+  left: 50%;
+  bottom: 128px;
+  z-index: 70;
+  width: 430px;
+  padding: 8px 10px;
+  color: #eee;
+  background: rgba(20, 20, 20, 0.92);
+  border: 1px solid #a17b33;
+  border-radius: 4px;
+  font-family: var(--font-primary);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.55);
+}
+
+.pf2e-flight-control header,
+.pf2e-flight-control footer,
+.pf2e-flight-control .fc-grid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pf2e-flight-control .fc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 8px 0;
+}
+
+.pf2e-flight-control .fc-grid > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: 8px;
+}
+
+.pf2e-flight-control button {
+  min-width: 28px;
+  color: #eee;
+  background: #2c2c2c;
+  border: 1px solid #777;
+  border-radius: 3px;
+}
+
+.pf2e-flight-control button:hover,
+.pf2e-flight-control button:focus-visible {
+  border-color: #f1c86b;
+}
+
+.pf2e-flight-control footer {
+  margin-top: 6px;
+}
+
+.pf2e-flight-control-tooltip {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 100;
+  max-width: 420px;
+  padding: 8px 10px;
+  color: #eee;
+  background: rgba(15, 15, 15, 0.95);
+  border: 1px solid #a17b33;
+  pointer-events: none;
+}

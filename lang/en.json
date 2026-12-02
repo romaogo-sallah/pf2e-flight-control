@@ -1,0 +1,11 @@
+{
+  "PF2E_FLIGHT_CONTROL": {
+    "Title": "Flight Control",
+    "Fly": "Start Fly movement",
+    "Exit": "Exit flight mode",
+    "Reverse": "Reverse 180 degrees",
+    "Hover": "Hover",
+    "Land": "Land",
+    "Undo": "Undo"
+  }
+}

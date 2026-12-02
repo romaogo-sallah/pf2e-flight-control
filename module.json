@@ -1,0 +1,18 @@
+{
+  "id": "pf2e-flight-control",
+  "title": "PF2e Flight Control",
+  "description": "Discrete, route-simulated flight movement for Pathfinder Second Edition.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "13",
+    "verified": "13",
+    "maximum": "13"
+  },
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/flight-control.css"],
+  "languages": [
+    { "lang": "en", "name": "English", "path": "lang/en.json" }
+  ],
+  "license": "LICENSE",
+  "readme": "README.md"
+}
