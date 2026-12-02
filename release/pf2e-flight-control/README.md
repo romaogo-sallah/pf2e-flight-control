@@ -1,6 +1,6 @@
 # PF2e Flight Control
 
-PF2e Flight Control is a Foundry VTT V13 module that renders a deterministic, route-simulated flight fan on square 5-foot grids. It does not depend on PF2e HUD and provides an independent fallback panel.
+PF2e Flight Control is a Foundry VTT V14 module that renders a deterministic, route-simulated flight fan on square 5-foot grids. It does not depend on PF2e HUD and provides an independent fallback panel.
 
 ## Installation
 
@@ -21,10 +21,12 @@ For a private repository, use the local zip. Add a release manifest/download onl
 
 ## Verified compatibility
 
-- Target: Foundry VTT V13 and Pathfinder Second Edition.
+- Target: Foundry VTT V14.
+- Local data observed: Foundry core 14.369, PF2e 8.7.1, PF2e HUD 2.57.1.
+- Manifest baseline: Foundry 14.361 minimum / 14.370 verified, PF2e 8.7.1, PF2e HUD 2.57.1.
 - Grid: square grids with feet as units.
 - Integration: no required dependency on PF2e HUD.
-- Actual installed Foundry/PF2e/PF2e HUD versions were not available in this environment, so runtime compatibility remains to be verified.
+- Runtime placement and interaction still require an active Foundry session for verification.
 
 ## Experimental provisional policies
 

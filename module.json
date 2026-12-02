@@ -4,9 +4,9 @@
   "description": "Discrete, route-simulated flight movement for Pathfinder Second Edition.",
   "version": "0.1.0",
   "compatibility": {
-    "minimum": "13",
-    "verified": "13",
-    "maximum": "13"
+    "minimum": "14.361",
+    "verified": "14.370",
+    "maximum": "14"
   },
   "esmodules": ["scripts/main.mjs"],
   "styles": ["styles/flight-control.css"],
