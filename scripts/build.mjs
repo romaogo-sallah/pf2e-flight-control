@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, rm } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
@@ -16,9 +16,9 @@ for (const item of ['module.json', 'scripts', 'styles', 'lang', 'README.md', 'LI
 if (process.platform === 'win32') {
   await execFileAsync('powershell', [
     '-NoProfile', '-Command',
-    `Compress-Archive -Path '${installFolder}' -DestinationPath '${path.join(release, 'pf2e-flight-control.zip')}' -Force`
+    `Compress-Archive -Path '${installFolder}\\*' -DestinationPath '${path.join(release, 'pf2e-flight-control.zip')}' -Force`
   ]);
 } else {
-  await execFileAsync('zip', ['-qr', path.join(release, 'pf2e-flight-control.zip'), 'pf2e-flight-control'], { cwd: release });
+  await execFileAsync('zip', ['-qr', path.join(release, 'pf2e-flight-control.zip'), '.'], { cwd: installFolder });
 }
 console.log(`Built ${path.join(release, 'pf2e-flight-control.zip')}`);

@@ -4,12 +4,13 @@ PF2e Flight Control is a Foundry VTT V14 module that renders a deterministic, ro
 
 ## Installation
 
-1. Extract `pf2e-flight-control.zip` into the Foundry `Data/modules` directory.
-2. The installed folder must be named `pf2e-flight-control`.
-3. Enable **PF2e Flight Control** in a world.
+1. In Foundry's **Add-on Modules** tab, choose **Install Module**.
+2. Paste this manifest URL:
+   `https://raw.githubusercontent.com/romaogo-sallah/pf2e-flight-control/main/module.json`
+3. Install and enable **PF2e Flight Control** in a world.
 4. Select a player-owned token or GM-controlled NPC, then use **Start Fly movement** in the control panel.
 
-For a private repository, use the local zip. Add a release manifest/download only after a matching published GitHub release exists.
+Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-control` so `module.json` is directly inside that folder.
 
 ## Controls
 
