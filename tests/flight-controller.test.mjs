@@ -28,7 +28,8 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
       x: 0,
       y: 0,
       width: 1,
-      height: 1
+      height: 1,
+      setFlag: async () => {}
     }
   };
   let renderedFan = null;
@@ -53,8 +54,12 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
     }
   });
 
+  controller.setHeading(0);
   const fan = controller.startNewFly();
   assert.equal(controller.state.active, true);
+  assert.equal(controller.state.heading, 0);
   assert.ok(fan.cells.length > 0);
+  assert.ok(fan.cells.every(cell =>
+    cell.options.every(option => option.path[0].heading === 0)));
   assert.equal(renderedFan, fan);
 });

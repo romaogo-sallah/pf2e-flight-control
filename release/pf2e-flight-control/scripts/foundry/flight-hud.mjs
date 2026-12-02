@@ -10,9 +10,10 @@ export class FlightHud {
   render() {
     if (!this.element) this.element = this.createElement();
     const state = this.controller.state;
-    const heading = DIRECTIONS[state.heading] ?? DIRECTIONS[2];
     this.element.hidden = false;
-    this.element.querySelector('.fc-heading').textContent = `${heading.arrow} ${heading.name}`;
+    const headingSelector = this.element.querySelector('.fc-heading');
+    headingSelector.value = String(state.heading);
+    headingSelector.disabled = !this.controller.canSetHeading();
     this.element.querySelector('.fc-speed').textContent = `${state.selectedSpeed} ft`;
     this.element.querySelector('.fc-altitude').textContent =
       `${state.targetElevation} ft (current ${state.elevation} ft)`;
@@ -31,7 +32,15 @@ export class FlightHud {
     root.className = 'pf2e-flight-control';
     root.hidden = true;
     root.innerHTML = `
-      <header><strong>FLIGHT CONTROL</strong><span class="fc-heading"></span></header>
+      <header>
+        <strong>FLIGHT CONTROL</strong>
+        <label>COURSE
+          <select class="fc-heading" aria-label="Flight course">
+            ${DIRECTIONS.map((direction, heading) =>
+    `<option value="${heading}">${direction.arrow} ${direction.name}</option>`).join('')}
+          </select>
+        </label>
+      </header>
       <div class="fc-grid">
         <label>SPEED (max ${this.controller.state.selectedSpeed})</label>
         <label>TARGET ALT (current <span class="fc-current-alt">${this.controller.state.elevation}</span>)</label>
@@ -58,6 +67,10 @@ export class FlightHud {
       </footer>`;
     root.querySelectorAll('button').forEach(button => {
       button.addEventListener('click', event => this.onAction(event.currentTarget.dataset.action));
+    });
+    root.querySelector('.fc-heading').addEventListener('change', event => {
+      this.controller.setHeading(Number(event.currentTarget.value));
+      this.render();
     });
     document.body.appendChild(root);
     return root;

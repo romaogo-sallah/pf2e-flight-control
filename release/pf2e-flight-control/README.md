@@ -18,6 +18,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Change selected speed and target altitude in 5-foot increments.
 - Hover a reachable arrow to inspect the route, cost, elevation, final heading and remaining budget.
 - Click an arrow to move along the previewed route.
+- Choose the flight course in the panel before starting a new budget; the token artwork is not rotated.
 - Reverse 180 degrees, hover, land and undo are presented as separate controls.
 
 ## Verified compatibility
@@ -29,6 +30,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Integration: no required dependency on PF2e HUD.
 - Runtime placement and interaction still require an active Foundry session for verification.
 - Version 0.1.1 fixes starting and rendering the movement fan for the selected token.
+- Version 0.1.2 adds a flight-course selector, dark-green reachable-cell tint and higher-contrast arrows.
 
 ## Experimental provisional policies
 

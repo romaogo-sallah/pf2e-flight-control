@@ -30,14 +30,34 @@ export class FlightOverlay {
     this.clear();
     const container = this.ensureContainer();
     if (!container || !fan?.cells?.length) return;
+
+    const cellSize = canvas.grid.size;
+    const squares = new PIXI.Graphics();
+    squares.beginFill(0x0b3d25, 0.52);
+    for (const cell of fan.cells) {
+      const point = canvas.grid.getCenterPoint({ i: cell.x, j: cell.y });
+      if (!point) continue;
+      squares.drawRect(
+        point.x - cellSize / 2 + 1,
+        point.y - cellSize / 2 + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
+    squares.endFill();
+    container.addChild(squares);
+
     for (const cell of fan.cells) {
       const point = canvas.grid.getCenterPoint({ i: cell.x, j: cell.y });
       if (!point) continue;
       const style = new PIXI.TextStyle({
-        fill: 0xf1c86b,
+        fill: '#ffe080',
         fontFamily: 'Arial',
         fontSize: Math.max(18, canvas.grid.size / 2),
-        align: 'center'
+        align: 'center',
+        fontWeight: 'bold',
+        stroke: '#102d1d',
+        strokeThickness: 4
       });
       const text = new PIXI.Text(cell.arrow, style);
       text.anchor.set(0.5);

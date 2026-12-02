@@ -36,6 +36,19 @@ export class FlightController {
     return this.refresh();
   }
 
+  canSetHeading() {
+    return !this.state.active &&
+      (!(this.state.spentThisFly > 0) || this.state.stopped);
+  }
+
+  setHeading(heading) {
+    if (!Number.isInteger(heading) || heading < 0 || heading > 7 ||
+        !this.canSetHeading() || !canControlToken(this.token)) return false;
+    this.state = { ...this.state, heading };
+    this.persist();
+    return this.refresh();
+  }
+
   startNewFly() {
     if (!canControlToken(this.token)) return null;
     const max = getActorMaxFlySpeed(this.token.actor);
