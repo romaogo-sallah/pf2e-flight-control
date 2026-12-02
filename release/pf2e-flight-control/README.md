@@ -28,6 +28,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Grid: square grids with feet as units.
 - Integration: no required dependency on PF2e HUD.
 - Runtime placement and interaction still require an active Foundry session for verification.
+- Version 0.1.1 fixes starting and rendering the movement fan for the selected token.
 
 ## Experimental provisional policies
 

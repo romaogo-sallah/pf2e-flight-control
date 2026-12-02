@@ -17,6 +17,9 @@ function syncSelectedToken() {
   selectedOverlay?.destroy();
   selectedOverlay = new FlightOverlay();
 
+  for (const controller of flightControls.values()) {
+    if (controller.hud?.element) controller.hud.element.hidden = true;
+  }
   if (!token?.actor) return;
   let state = createFlightState(token, getActorMaxFlySpeed(token.actor));
   state.maneuverAllowance = getManeuverAllowance(token.actor);
@@ -30,7 +33,12 @@ function syncSelectedToken() {
   }
   const controller = flightControls.get(token.document.uuid);
   controller.token = token;
-  controller.state = { ...controller.state, ...state, active: controller.state.active };
+  controller.overlay = selectedOverlay;
+  if (!controller.hud) {
+    controller.state = state;
+  } else {
+    controller.state.maneuverAllowance = state.maneuverAllowance;
+  }
 
   let hud = controller.hud;
   if (!hud) {
@@ -55,8 +63,11 @@ Hooks.once('init', () => {
 Hooks.once('ready', () => {
   Hooks.on('controlToken', () => syncSelectedToken());
   Hooks.on('updateToken', (document) => {
-    if (canvas?.tokens?.controlled?.some(token => token.document.uuid === document.uuid)) {
-      syncSelectedToken();
+    const token = canvas?.tokens?.controlled?.find(controlled => controlled.document.uuid === document.uuid);
+    const controller = token ? flightControls.get(token.document.uuid) : null;
+    if (controller && !controller.submitting) {
+      controller.refresh();
+      controller.hud?.render();
     }
   });
   Hooks.on('canvasReady', () => syncSelectedToken());

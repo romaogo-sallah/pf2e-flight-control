@@ -1,4 +1,4 @@
-import { generateFoundryFan, canControlToken, getTokenElevation } from './token-adapter.mjs';
+import { generateFoundryFan, canControlToken } from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
 import { getActorMaxFlySpeed } from './token-adapter.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
@@ -12,11 +12,11 @@ export class FlightController {
   }
 
   refresh() {
-    if (!this.state.active || !this.token?.object) {
+    if (!this.state.active || !this.token) {
       this.overlay?.clear();
       return null;
     }
-    const fan = generateFoundryFan(this.token.object, this.state, step => {
+    const fan = generateFoundryFan(this.token, this.state, step => {
       return canvas?.grid?.isAdjacent?.(step.from, step.to) ?? true;
     });
     this.overlay?.render(fan, cell => this.commitRoute(cell));
@@ -37,7 +37,7 @@ export class FlightController {
   }
 
   startNewFly() {
-    if (!canControlToken(this.token.object)) return null;
+    if (!canControlToken(this.token)) return null;
     const max = getActorMaxFlySpeed(this.token.actor);
     this.state = startFlyBudget(this.state, max);
     return this.refresh();
@@ -45,7 +45,7 @@ export class FlightController {
 
   reverse() {
     if (this.state.maneuverAllowanceUsed >= this.state.maneuverAllowance) return false;
-    if (!canControlToken(this.token.object)) return false;
+    if (!canControlToken(this.token)) return false;
     this.state = {
       ...this.state,
       active: false,
@@ -71,16 +71,16 @@ export class FlightController {
 
   async commitRoute(cell) {
     if (this.submitting) return false;
-    if (!canControlToken(this.token.object)) return false;
+    if (!canControlToken(this.token)) return false;
     if (!cell?.path?.length) return false;
     this.submitting = true;
     try {
       const prior = serializeFlightState(this.state);
       for (const step of cell.path) {
         const point = canvas.grid.getCenterPoint({ i: step.x, j: step.y });
-        await this.token.object.document.update({
-          x: point.x - this.token.object.document.width * canvas.grid.size / 2,
-          y: point.y - this.token.object.document.height * canvas.grid.size / 2,
+        await this.token.document.update({
+          x: point.x - this.token.document.width * canvas.grid.size / 2,
+          y: point.y - this.token.document.height * canvas.grid.size / 2,
           elevation: step.elevation
         });
       }
@@ -104,7 +104,7 @@ export class FlightController {
   }
 
   undo() {
-    if (!this.state.undo || !canControlToken(this.token.object)) return false;
+    if (!this.state.undo || !canControlToken(this.token)) return false;
     const undo = serializeFlightState(this.state.undo);
     this.state = { ...undo, undo: null };
     this.persist();
