@@ -61,7 +61,8 @@ export function startFlyBudget(state, maxSpeed) {
     selectedSpeed,
     remainingMovement: selectedSpeed,
     spentThisFly: 0,
-    diagonalParity: 0
+    diagonalParity: 0,
+    maneuverAllowanceUsed: 0
   };
 }
 

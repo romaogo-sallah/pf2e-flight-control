@@ -69,8 +69,14 @@ test('HUD can close, reopen, minimize, and restore', () => {
   assert.equal(element.controls.get('.fc-minimize').textContent, '−');
 });
 
-test('HUD titlebar dragging moves the window and removes listeners on release', () => {
+test('HUD titlebar dragging saves the position and removes listeners on release', async () => {
   const listeners = new Map();
+  let savedSetting;
+  globalThis.game = {
+    settings: {
+      set: async (...args) => { savedSetting = args; }
+    }
+  };
   globalThis.window = {
     innerWidth: 800,
     innerHeight: 600,
@@ -101,6 +107,31 @@ test('HUD titlebar dragging moves the window and removes listeners on release', 
   assert.equal(root.style.left, '80px');
   assert.equal(root.style.top, '60px');
 
-  listeners.get('pointerup')();
+  await listeners.get('pointerup')();
   assert.equal(listeners.has('pointermove'), false);
+  assert.deepEqual(savedSetting, [
+    'pf2e-flight-control',
+    'windowPosition',
+    { left: 80, top: 60 }
+  ]);
+});
+
+test('HUD restores its saved position clamped to the current viewport', () => {
+  globalThis.window = { innerWidth: 800, innerHeight: 600 };
+  globalThis.game = {
+    settings: {
+      get: () => ({ left: 900, top: -20 })
+    }
+  };
+  const root = {
+    offsetWidth: 200,
+    offsetHeight: 100,
+    style: {}
+  };
+
+  new FlightHud({ state: {} }).restorePosition(root);
+
+  assert.equal(root.style.left, '600px');
+  assert.equal(root.style.top, '0px');
+  assert.equal(root.style.bottom, 'auto');
 });

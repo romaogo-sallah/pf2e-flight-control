@@ -15,7 +15,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 ## Controls
 
 - Start and exit a Fly movement budget without spending an action automatically.
-- Drag the title bar to move the panel; minimize or close it and reopen it from Token Controls.
+- Drag the title bar to move the panel; its position is saved per client and restored after restarting Foundry. Minimize or close it and reopen it from Token Controls.
 - Change selected speed and target altitude in 5-foot increments.
 - Hover a reachable arrow to inspect the route, cost, elevation, final heading and remaining budget.
 - Left-click an arrow to move along the previewed route.
@@ -37,6 +37,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.5 aligns engine east/south coordinates with Foundry's column/row offsets, refreshes the fan from committed token positions, and draws the current-heading marker above the token and fan cells.
 - Version 0.1.6 derives the speed cap from the selected actor's calculated fly speed and confirms route movement with a left-click on an arrow.
 - Version 0.1.7 adds a movable, minimizable and closable flight panel with a Token Controls reopen button, and synchronizes elevation steps with GALC auto-level changes.
+- Version 0.1.8 resets maneuver usage when a new Fly budget starts and remembers the panel position per client across Foundry restarts.
 
 ## GALC compatibility
 
@@ -48,7 +49,7 @@ These defaults are not claims of PF2e RAW and require owner review:
 
 | Policy | MVP default |
 |---|---|
-| New Fly budget | Uses selected speed, clamped to the actor's supported max fly speed |
+| New Fly budget | Uses selected speed, clamped to the actor's supported max fly speed; resets the used maneuver count |
 | Mid-Fly speed change | Remaining = new speed minus already spent; never refunds spent movement |
 | New Fly parity | Resets diagonal parity |
 | Reverse 180 | Costs one Maneuver in Flight allowance; simple Master DC 30 override |

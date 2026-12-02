@@ -2,12 +2,16 @@ import { DIRECTIONS } from '../core/flight-fan.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 import { getActorMaxFlySpeed } from './token-adapter.mjs';
 
+const MODULE_ID = 'pf2e-flight-control';
+const WINDOW_POSITION_SETTING = 'windowPosition';
+
 export class FlightHud {
   constructor(controller) {
     this.controller = controller;
     this.element = null;
     this.isOpen = true;
     this.isMinimized = false;
+    this.positionRestored = false;
     this.dragCleanup = null;
   }
 
@@ -15,6 +19,10 @@ export class FlightHud {
     if (!this.element) this.element = this.createElement();
     const state = this.controller.state;
     this.element.hidden = !this.isOpen;
+    if (this.isOpen && !this.positionRestored) {
+      this.restorePosition(this.element);
+      this.positionRestored = true;
+    }
     this.element.classList.toggle('is-minimized', this.isMinimized);
     this.updateMinimizeButton();
     const headingSelector = this.element.querySelector('.fc-heading');
@@ -140,11 +148,12 @@ export class FlightHud {
         root.style.left = `${Math.max(0, Math.min(maxLeft, origin.x + moveEvent.clientX - pointer.x))}px`;
         root.style.top = `${Math.max(0, Math.min(maxTop, origin.y + moveEvent.clientY - pointer.y))}px`;
       };
-      const cleanup = () => {
+      const cleanup = async () => {
         window.removeEventListener('pointermove', move);
         window.removeEventListener('pointerup', cleanup);
         window.removeEventListener('pointercancel', cleanup);
         this.dragCleanup = null;
+        await this.persistPosition(root);
       };
       this.dragCleanup?.();
       this.dragCleanup = cleanup;
@@ -152,6 +161,32 @@ export class FlightHud {
       window.addEventListener('pointerup', cleanup, { once: true });
       window.addEventListener('pointercancel', cleanup, { once: true });
     });
+  }
+
+  restorePosition(root) {
+    const position = globalThis.game?.settings?.get?.(MODULE_ID, WINDOW_POSITION_SETTING);
+    if (!Number.isFinite(position?.left) || !Number.isFinite(position?.top)) return;
+    const maxLeft = Math.max(0, window.innerWidth - root.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - root.offsetHeight);
+    root.style.left = `${Math.max(0, Math.min(maxLeft, position.left))}px`;
+    root.style.top = `${Math.max(0, Math.min(maxTop, position.top))}px`;
+    root.style.bottom = 'auto';
+  }
+
+  async persistPosition(root) {
+    const settings = globalThis.game?.settings;
+    if (typeof settings?.set !== 'function') return;
+    const position = {
+      left: Number.parseFloat(root.style.left),
+      top: Number.parseFloat(root.style.top)
+    };
+    if (!Number.isFinite(position.left) || !Number.isFinite(position.top)) return;
+    try {
+      await settings.set(MODULE_ID, WINDOW_POSITION_SETTING, position);
+    } catch (error) {
+      console.error('PF2e Flight Control: unable to save the window position.', error);
+      globalThis.ui?.notifications?.error?.('Unable to save the Flight Control window position.');
+    }
   }
 
   onAction(action) {

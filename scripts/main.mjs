@@ -140,6 +140,13 @@ Hooks.once('init', () => {
     type: Boolean,
     default: true
   });
+  game.settings.register('pf2e-flight-control', 'windowPosition', {
+    name: 'Flight Control window position',
+    scope: 'client',
+    config: false,
+    type: Object,
+    default: { left: null, top: null }
+  });
 });
 
 Hooks.once('ready', () => {

@@ -6,10 +6,13 @@ import { getMaxFlySpeed } from '../scripts/core/flight-policy.mjs';
 test('new Fly budget resets parity and budget', () => {
   const state = { active: false, stopped: false, elevation: 30, selectedSpeed: 45,
     remainingMovement: 10, spentThisFly: 35, heading: 2, targetElevation: 30,
-    distanceSinceTurn: 5, diagonalParity: 1, turnSide: 0, maneuverAllowanceUsed: 0 };
+    distanceSinceTurn: 5, diagonalParity: 1, turnSide: 0,
+    maneuverAllowance: 2, maneuverAllowanceUsed: 1 };
   const next = startFlyBudget(state, 60);
   assert.equal(next.remainingMovement, 45);
   assert.equal(next.diagonalParity, 0);
+  assert.equal(next.maneuverAllowanceUsed, 0);
+  assert.equal(next.maneuverAllowance, 2);
   assert.equal(next.distanceSinceTurn, 5);
 });
 
