@@ -33,6 +33,8 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
     }
   };
   let renderedFan = null;
+  let markerHeading = null;
+  let markerOrigin = null;
   const controller = new FlightController({
     token,
     state: {
@@ -48,8 +50,10 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
     },
     overlay: {
       clear() {},
-      render(fan) {
+      render(fan, onSelect, heading, origin) {
         renderedFan = fan;
+        markerHeading = heading;
+        markerOrigin = origin;
       }
     }
   });
@@ -61,6 +65,8 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
   assert.ok(fan.cells.length > 0);
   assert.ok(fan.cells.every(cell =>
     cell.options.every(option => option.path[0].heading === 0)));
+  assert.equal(markerHeading, 0);
+  assert.equal(markerOrigin, token.center);
   assert.equal(renderedFan, fan);
 });
 

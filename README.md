@@ -31,7 +31,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Runtime placement and interaction still require an active Foundry session for verification.
 - Version 0.1.1 fixes starting and rendering the movement fan for the selected token.
 - Version 0.1.2 adds a flight-course selector, dark-green reachable-cell tint and higher-contrast arrows.
-- Version 0.1.3 rotates each route arrow by the fan course plus its relative turn, and allows manual course changes with the provisional cost above.
+- Version 0.1.3 rotates route arrows by the fan course plus their relative turns, adds a current-heading marker on the token, and allows manual course changes with the provisional cost above.
 
 ## Experimental provisional policies
 

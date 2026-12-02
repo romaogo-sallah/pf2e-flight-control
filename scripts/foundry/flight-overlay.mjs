@@ -28,10 +28,28 @@ export class FlightOverlay {
     this.container = null;
   }
 
-  render(fan, onSelect, fanHeading = 2) {
+  render(fan, onSelect, fanHeading = 2, origin = null) {
     this.clear();
     const container = this.ensureContainer();
-    if (!container || !fan?.cells?.length) return;
+    if (!container) return;
+
+    if (origin) {
+      const marker = new PIXI.Text('↑', new PIXI.TextStyle({
+        fill: '#66e5ff',
+        stroke: '#071a22',
+        strokeThickness: 5,
+        fontFamily: 'Arial',
+        fontSize: Math.max(20, canvas.grid.size * 0.46),
+        fontWeight: 'bold',
+        align: 'center'
+      }));
+      marker.anchor.set(0.5);
+      marker.position.set(origin.x, origin.y);
+      marker.rotation = arrowRotationForRelativeTurn(0, fanHeading);
+      container.addChild(marker);
+    }
+
+    if (!fan?.cells?.length) return;
 
     const cellSize = canvas.grid.size;
     const squares = new PIXI.Graphics();

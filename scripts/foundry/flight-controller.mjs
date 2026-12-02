@@ -19,7 +19,12 @@ export class FlightController {
     const fan = generateFoundryFan(this.token, this.state, step => {
       return canvas?.grid?.isAdjacent?.(step.from, step.to) ?? true;
     });
-    this.overlay?.render(fan, cell => this.commitRoute(cell), this.state.heading);
+    this.overlay?.render(
+      fan,
+      cell => this.commitRoute(cell),
+      this.state.heading,
+      this.token.center
+    );
     return fan;
   }
 
