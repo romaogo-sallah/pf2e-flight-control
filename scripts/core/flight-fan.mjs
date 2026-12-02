@@ -17,6 +17,14 @@ function turnOptionsForSpeed(speed) {
   return speed <= 20 ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
 }
 
+function arrowRotationForRelativeTurn(relativeTurn, fanHeading) {
+  if (!Number.isInteger(relativeTurn) || relativeTurn < 0 || relativeTurn > 7 ||
+      !Number.isInteger(fanHeading) || fanHeading < 0 || fanHeading > 7) {
+    throw new RangeError('Invalid relative turn or fan heading');
+  }
+  return ((fanHeading + relativeTurn) % 8) * Math.PI / 4;
+}
+
 function generateFlightFan({
   x = 0,
   y = 0,
@@ -174,4 +182,10 @@ function generateFlightFan({
   };
 }
 
-export { generateFlightFan, DIRECTIONS, turnDistanceForSpeed, turnOptionsForSpeed };
+export {
+  generateFlightFan,
+  DIRECTIONS,
+  turnDistanceForSpeed,
+  turnOptionsForSpeed,
+  arrowRotationForRelativeTurn
+};

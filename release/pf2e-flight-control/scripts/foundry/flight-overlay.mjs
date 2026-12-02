@@ -1,3 +1,5 @@
+import { arrowRotationForRelativeTurn } from '../core/flight-fan.mjs';
+
 export class FlightOverlay {
   constructor() {
     this.container = null;
@@ -26,7 +28,7 @@ export class FlightOverlay {
     this.container = null;
   }
 
-  render(fan, onSelect) {
+  render(fan, onSelect, fanHeading = 2) {
     this.clear();
     const container = this.ensureContainer();
     if (!container || !fan?.cells?.length) return;
@@ -59,9 +61,11 @@ export class FlightOverlay {
         stroke: '#102d1d',
         strokeThickness: 4
       });
-      const text = new PIXI.Text(cell.arrow, style);
+      const relativeTurn = (cell.heading - fanHeading + 8) % 8;
+      const text = new PIXI.Text('↑', style);
       text.anchor.set(0.5);
       text.position.set(point.x, point.y);
+      text.rotation = arrowRotationForRelativeTurn(relativeTurn, fanHeading);
       text.eventMode = 'static';
       text.cursor = 'pointer';
       text.on('pointerover', () => this.showTooltip(cell, text));

@@ -13,7 +13,9 @@ export class FlightHud {
     this.element.hidden = false;
     const headingSelector = this.element.querySelector('.fc-heading');
     headingSelector.value = String(state.heading);
-    headingSelector.disabled = !this.controller.canSetHeading();
+    for (const option of headingSelector.options) {
+      option.disabled = !this.controller.canSetHeading(Number(option.value));
+    }
     this.element.querySelector('.fc-speed').textContent = `${state.selectedSpeed} ft`;
     this.element.querySelector('.fc-altitude').textContent =
       `${state.targetElevation} ft (current ${state.elevation} ft)`;
@@ -35,7 +37,8 @@ export class FlightHud {
       <header>
         <strong>FLIGHT CONTROL</strong>
         <label>COURSE
-          <select class="fc-heading" aria-label="Flight course">
+          <select class="fc-heading" aria-label="Flight course"
+            title="Mid-flight changes of up to 90 degrees use one Maneuver in Flight allowance.">
             ${DIRECTIONS.map((direction, heading) =>
     `<option value="${heading}">${direction.arrow} ${direction.name}</option>`).join('')}
           </select>

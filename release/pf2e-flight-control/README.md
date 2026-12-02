@@ -6,7 +6,7 @@ PF2e Flight Control is a Foundry VTT V14 module that renders a deterministic, ro
 
 1. In Foundry's **Add-on Modules** tab, choose **Install Module**.
 2. Paste this manifest URL:
-   `https://raw.githubusercontent.com/romaogo-sallah/pf2e-flight-control/main/module.json`
+   `https://github.com/romaogo-sallah/pf2e-flight-control/releases/latest/download/module.json`
 3. Install and enable **PF2e Flight Control** in a world.
 4. Select a player-owned token or GM-controlled NPC, then use **Start Fly movement** in the control panel.
 
@@ -31,6 +31,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Runtime placement and interaction still require an active Foundry session for verification.
 - Version 0.1.1 fixes starting and rendering the movement fan for the selected token.
 - Version 0.1.2 adds a flight-course selector, dark-green reachable-cell tint and higher-contrast arrows.
+- Version 0.1.3 rotates each route arrow by the fan course plus its relative turn, and allows manual course changes with the provisional cost above.
 
 ## Experimental provisional policies
 
@@ -42,6 +43,7 @@ These defaults are not claims of PF2e RAW and require owner review:
 | Mid-Fly speed change | Remaining = new speed minus already spent; never refunds spent movement |
 | New Fly parity | Resets diagonal parity |
 | Reverse 180 | Costs one Maneuver in Flight allowance; simple Master DC 30 override |
+| Manual course change | Free before movement or after Hover; mid-Fly changes up to 90° cost one Maneuver in Flight allowance and reset turn-distance accumulation |
 | Hover | Zero-movement Fly action; ends active budget; does not consume maneuver allowance |
 | Landing | GM-confirmed elevation; no assumed terrain surface or pure-vertical route |
 | Undo | Restores only the local prior committed route state |

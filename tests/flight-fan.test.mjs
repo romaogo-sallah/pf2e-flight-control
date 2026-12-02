@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateFlightFan } from '../scripts/core/flight-fan.mjs';
+import { generateFlightFan, arrowRotationForRelativeTurn } from '../scripts/core/flight-fan.mjs';
 
 const countTable = {
   15: {20:0,15:0,5:12,0:33,'-5':11,'-15':6,'-20':5},
@@ -33,6 +33,13 @@ test('zero budget returns no route', () => {
 test('invalid elevation alignment and headings are rejected', () => {
   assert.throws(() => generateFlightFan({ elevation: 60, targetElevation: 62 }), RangeError);
   assert.throws(() => generateFlightFan({ heading: 8 }), RangeError);
+});
+
+test('arrow rotation combines fan course with relative route turn', () => {
+  assert.equal(arrowRotationForRelativeTurn(0, 2), Math.PI / 2);
+  assert.equal(arrowRotationForRelativeTurn(1, 2), 3 * Math.PI / 4);
+  assert.equal(arrowRotationForRelativeTurn(7, 4), 3 * Math.PI / 4);
+  assert.throws(() => arrowRotationForRelativeTurn(8, 2), RangeError);
 });
 
 test('all rendered paths are adjacent and costs match', () => {

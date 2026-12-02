@@ -19,7 +19,7 @@ export class FlightController {
     const fan = generateFoundryFan(this.token, this.state, step => {
       return canvas?.grid?.isAdjacent?.(step.from, step.to) ?? true;
     });
-    this.overlay?.render(fan, cell => this.commitRoute(cell));
+    this.overlay?.render(fan, cell => this.commitRoute(cell), this.state.heading);
     return fan;
   }
 
@@ -36,15 +36,31 @@ export class FlightController {
     return this.refresh();
   }
 
-  canSetHeading() {
-    return !this.state.active &&
-      (!(this.state.spentThisFly > 0) || this.state.stopped);
+  canSetHeading(heading) {
+    if (!Number.isInteger(heading) || heading < 0 || heading > 7) return false;
+    if (heading === this.state.heading) return true;
+    if (this.state.stopped || !(this.state.spentThisFly > 0)) return true;
+
+    const clockwise = (heading - this.state.heading + 8) % 8;
+    const angle = Math.min(clockwise, 8 - clockwise) * 45;
+    const allowance = this.state.maneuverAllowance ?? 1;
+    return angle <= FLIGHT_POLICY.manualHeadingMaxAngle &&
+      this.state.maneuverAllowanceUsed < allowance;
   }
 
   setHeading(heading) {
     if (!Number.isInteger(heading) || heading < 0 || heading > 7 ||
-        !this.canSetHeading() || !canControlToken(this.token)) return false;
-    this.state = { ...this.state, heading };
+        !this.canSetHeading(heading) || !canControlToken(this.token)) return false;
+    const spendsManeuver = heading !== this.state.heading &&
+      !this.state.stopped && this.state.spentThisFly > 0;
+    this.state = {
+      ...this.state,
+      heading,
+      distanceSinceTurn: spendsManeuver ? 0 : this.state.distanceSinceTurn,
+      turnSide: spendsManeuver ? 0 : this.state.turnSide,
+      maneuverAllowanceUsed: this.state.maneuverAllowanceUsed +
+        (spendsManeuver ? FLIGHT_POLICY.manualHeadingChangeCost : 0)
+    };
     this.persist();
     return this.refresh();
   }

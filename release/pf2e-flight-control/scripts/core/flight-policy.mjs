@@ -3,6 +3,8 @@ export const FLIGHT_POLICY = Object.freeze({
   altitudeIncrement: 5,
   reverseManeuverCost: 1,
   reverseDC: 30,
+  manualHeadingChangeCost: 1,
+  manualHeadingMaxAngle: 90,
   hoverConsumesAction: true,
   hoverConsumesManeuver: false,
   midFlySpeedChange: 'clamp',
