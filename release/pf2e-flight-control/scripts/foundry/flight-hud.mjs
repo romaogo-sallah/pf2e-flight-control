@@ -1,21 +1,29 @@
 import { DIRECTIONS } from '../core/flight-fan.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
+import { getActorMaxFlySpeed } from './token-adapter.mjs';
 
 export class FlightHud {
   constructor(controller) {
     this.controller = controller;
     this.element = null;
+    this.isOpen = true;
+    this.isMinimized = false;
+    this.dragCleanup = null;
   }
 
   render() {
     if (!this.element) this.element = this.createElement();
     const state = this.controller.state;
-    this.element.hidden = false;
+    this.element.hidden = !this.isOpen;
+    this.element.classList.toggle('is-minimized', this.isMinimized);
+    this.updateMinimizeButton();
     const headingSelector = this.element.querySelector('.fc-heading');
     headingSelector.value = String(state.heading);
     for (const option of headingSelector.options) {
       option.disabled = !this.controller.canSetHeading(Number(option.value));
     }
+    this.element.querySelector('.fc-max-speed').textContent =
+      `${getActorMaxFlySpeed(this.controller.token.actor)} ft`;
     this.element.querySelector('.fc-speed').textContent = `${state.selectedSpeed} ft`;
     this.element.querySelector('.fc-altitude').textContent =
       `${state.targetElevation} ft (current ${state.elevation} ft)`;
@@ -34,7 +42,7 @@ export class FlightHud {
     root.className = 'pf2e-flight-control';
     root.hidden = true;
     root.innerHTML = `
-      <header>
+      <header class="fc-titlebar">
         <strong>FLIGHT CONTROL</strong>
         <label>COURSE
           <select class="fc-heading" aria-label="Flight course"
@@ -43,40 +51,107 @@ export class FlightHud {
     `<option value="${heading}">${direction.arrow} ${direction.name}</option>`).join('')}
           </select>
         </label>
+        <div class="fc-window-actions">
+          <button type="button" class="fc-minimize" aria-label="Minimize" title="Minimize">−</button>
+          <button type="button" class="fc-close" aria-label="Close" title="Close">×</button>
+        </div>
       </header>
-      <div class="fc-grid">
-        <label>SPEED (max ${this.controller.state.selectedSpeed})</label>
-        <label>TARGET ALT (current <span class="fc-current-alt">${this.controller.state.elevation}</span>)</label>
-        <div>
-          <button type="button" data-action="speed-down" title="Decrease speed">−</button>
-          <span class="fc-speed"></span>
-          <button type="button" data-action="speed-up" title="Increase speed">+</button>
+      <div class="fc-content">
+        <div class="fc-grid">
+          <label>SPEED (max <span class="fc-max-speed"></span>)</label>
+          <label>TARGET ALT (current <span class="fc-current-alt">${this.controller.state.elevation}</span>)</label>
+          <div>
+            <button type="button" data-action="speed-down" title="Decrease speed">−</button>
+            <span class="fc-speed"></span>
+            <button type="button" data-action="speed-up" title="Increase speed">+</button>
+          </div>
+          <div>
+            <button type="button" data-action="alt-down" title="Decrease target altitude">↓</button>
+            <span class="fc-altitude"></span>
+            <button type="button" data-action="alt-up" title="Increase target altitude">↑</button>
+          </div>
         </div>
-        <div>
-          <button type="button" data-action="alt-down" title="Decrease target altitude">↓</button>
-          <span class="fc-altitude"></span>
-          <button type="button" data-action="alt-up" title="Increase target altitude">↑</button>
-        </div>
-      </div>
-      <div class="fc-remaining"></div>
-      <footer>
-        <span class="fc-maneuvers"></span>
-        <button type="button" data-action="start">Start Fly</button>
-        <button type="button" data-action="reverse" title="Provisional 180-degree maneuver">180°</button>
-        <button type="button" data-action="hover">Hover</button>
-        <button type="button" data-action="land" title="GM-confirmed landing target">Land</button>
-        <button type="button" data-action="undo">Undo</button>
-        <button type="button" data-action="exit">Exit</button>
-      </footer>`;
-    root.querySelectorAll('button').forEach(button => {
+        <div class="fc-remaining"></div>
+        <footer>
+          <span class="fc-maneuvers"></span>
+          <button type="button" data-action="start">Start Fly</button>
+          <button type="button" data-action="reverse" title="Provisional 180-degree maneuver">180°</button>
+          <button type="button" data-action="hover">Hover</button>
+          <button type="button" data-action="land" title="GM-confirmed landing target">Land</button>
+          <button type="button" data-action="undo">Undo</button>
+          <button type="button" data-action="exit">Exit</button>
+        </footer>
+      </div>`;
+    root.querySelectorAll('[data-action]').forEach(button => {
       button.addEventListener('click', event => this.onAction(event.currentTarget.dataset.action));
     });
+    root.querySelector('.fc-minimize').addEventListener('click', () => this.toggleMinimized());
+    root.querySelector('.fc-close').addEventListener('click', () => this.close());
     root.querySelector('.fc-heading').addEventListener('change', event => {
       this.controller.setHeading(Number(event.currentTarget.value));
       this.render();
     });
     document.body.appendChild(root);
+    this.enableDragging(root);
     return root;
+  }
+
+  open() {
+    this.isOpen = true;
+    this.isMinimized = false;
+    this.render();
+  }
+
+  close() {
+    this.isOpen = false;
+    if (this.element) this.element.hidden = true;
+  }
+
+  toggleMinimized() {
+    this.isMinimized = !this.isMinimized;
+    this.element?.classList.toggle('is-minimized', this.isMinimized);
+    this.updateMinimizeButton();
+  }
+
+  updateMinimizeButton() {
+    if (!this.element) return;
+    const button = this.element.querySelector('.fc-minimize');
+    button.textContent = this.isMinimized ? '□' : '−';
+    button.title = this.isMinimized ? 'Restore' : 'Minimize';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-expanded', String(!this.isMinimized));
+  }
+
+  enableDragging(root) {
+    const titlebar = root.querySelector('.fc-titlebar');
+    titlebar.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest?.('button, select, input')) return;
+      const rect = root.getBoundingClientRect();
+      const origin = { x: rect.left, y: rect.top };
+      const pointer = { x: event.clientX, y: event.clientY };
+      root.style.left = `${origin.x}px`;
+      root.style.top = `${origin.y}px`;
+      root.style.bottom = 'auto';
+      event.preventDefault();
+
+      const move = moveEvent => {
+        const maxLeft = Math.max(0, window.innerWidth - root.offsetWidth);
+        const maxTop = Math.max(0, window.innerHeight - root.offsetHeight);
+        root.style.left = `${Math.max(0, Math.min(maxLeft, origin.x + moveEvent.clientX - pointer.x))}px`;
+        root.style.top = `${Math.max(0, Math.min(maxTop, origin.y + moveEvent.clientY - pointer.y))}px`;
+      };
+      const cleanup = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', cleanup);
+        window.removeEventListener('pointercancel', cleanup);
+        this.dragCleanup = null;
+      };
+      this.dragCleanup?.();
+      this.dragCleanup = cleanup;
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', cleanup, { once: true });
+      window.addEventListener('pointercancel', cleanup, { once: true });
+    });
   }
 
   onAction(action) {
@@ -99,6 +174,7 @@ export class FlightHud {
   }
 
   destroy() {
+    this.dragCleanup?.();
     this.element?.remove();
     this.element = null;
   }

@@ -3,10 +3,10 @@ export function createFlightState(token, actorMaxSpeed = 60) {
     token?.document?.flags?.['pf2e-flight-control']?.flightState;
   if (flags) {
     const restored = deserializeFlightState(flags);
-    if (restored) return restored;
+    if (restored) return limitFlightSpeed(restored, actorMaxSpeed);
   }
 
-  return {
+  return limitFlightSpeed({
     active: false,
     stopped: false,
     elevation: Number(token?.document?.elevation ?? token?.elevation ?? 0),
@@ -21,6 +21,21 @@ export function createFlightState(token, actorMaxSpeed = 60) {
     maneuverAllowance: 1,
     maneuverAllowanceUsed: 0,
     undo: null
+  }, actorMaxSpeed);
+}
+
+export function limitFlightSpeed(state, maxSpeed) {
+  const max = Number.isFinite(maxSpeed) ? Math.max(0, maxSpeed) : 0;
+  const spent = Number.isFinite(state.spentThisFly) ? Math.max(0, state.spentThisFly) : 0;
+  const requestedSpeed = Number.isFinite(state.selectedSpeed) ? state.selectedSpeed : 0;
+  const selectedSpeed = Math.min(max, Math.max(0, requestedSpeed));
+  const remaining = Number.isFinite(state.remainingMovement)
+    ? Math.max(0, state.remainingMovement)
+    : 0;
+  return {
+    ...state,
+    selectedSpeed,
+    remainingMovement: Math.min(remaining, Math.max(0, selectedSpeed - spent))
   };
 }
 
@@ -51,7 +66,7 @@ export function startFlyBudget(state, maxSpeed) {
 }
 
 export function changeSelectedSpeed(state, nextSpeed, maxSpeed) {
-  const speed = Math.max(state.spentThisFly, Math.min(maxSpeed, nextSpeed));
+  const speed = Math.min(maxSpeed, Math.max(state.spentThisFly, nextSpeed));
   return {
     ...state,
     selectedSpeed: speed,

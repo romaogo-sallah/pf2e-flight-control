@@ -12,22 +12,33 @@ export function getTokenElevation(token) {
   return Number.isFinite(elevation) ? elevation : 0;
 }
 
-export function getTokenGridPosition(token) {
-  const center = token?.center;
-  if (center && canvas?.grid) {
-    const offset = canvas.grid.getOffset?.(center);
-    if (offset) return { x: offset.i, y: offset.j };
-  }
-  const rect = token?.document?.x != null
-    ? { x: token.document.x, y: token.document.y, width: token.document.width, height: token.document.height }
-    : token;
-  if (!rect || !canvas?.grid) return null;
-  const centerPoint = {
-    x: rect.x + (rect.width ?? 1) * canvas.grid.size / 2,
-    y: rect.y + (rect.height ?? 1) * canvas.grid.size / 2
+function getDocumentPixelCenter(token) {
+  const document = token?.document;
+  const source = document?._source ?? document;
+  const grid = canvas?.grid;
+  if (!source || !grid || !Number.isFinite(source.x) || !Number.isFinite(source.y)) return null;
+  const sizeX = grid.sizeX ?? grid.size;
+  const sizeY = grid.sizeY ?? grid.size;
+  return {
+    x: source.x + (source.width ?? document.width ?? 1) * sizeX / 2,
+    y: source.y + (source.height ?? document.height ?? 1) * sizeY / 2
   };
-  const offset = canvas.grid.getOffset?.(centerPoint);
-  return offset ? { x: offset.i, y: offset.j } : null;
+}
+
+export function getTokenPixelCenter(token) {
+  const center = token?.center;
+  if (center && Number.isFinite(center.x) && Number.isFinite(center.y)) return center;
+  return getDocumentPixelCenter(token);
+}
+
+export function getTokenGridPosition(token) {
+  const center = getDocumentPixelCenter(token) ?? getTokenPixelCenter(token);
+  const offset = center && canvas?.grid?.getOffset?.(center);
+  return offset ? { x: offset.j, y: offset.i } : null;
+}
+
+export function getCellCenterPoint(cell) {
+  return canvas.grid.getCenterPoint({ i: cell.y, j: cell.x });
 }
 
 export function getGridDistanceFeet() {

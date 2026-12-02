@@ -39,9 +39,28 @@ export function getManeuverAllowance(actor) {
 }
 
 export function getMaxFlySpeed(actor) {
-  const direct = actor?.system?.attributes?.speed?.fly;
-  if (typeof direct === 'number') return direct;
-  if (typeof direct?.value === 'number') return direct.value;
-  const value = actor?.system?.attributes?.speed?.total;
-  return typeof value === 'number' ? value : 60;
+  const prepared = getSpeedValue(actor?.system?.movement?.speeds?.fly);
+  if (prepared !== null) return prepared;
+
+  const attributesSpeed = actor?.system?.attributes?.speed;
+  const direct = getSpeedValue(attributesSpeed?.fly);
+  if (direct !== null) return direct;
+
+  const otherSpeeds = [
+    ...(Array.isArray(attributesSpeed?.otherSpeeds) ? attributesSpeed.otherSpeeds : []),
+    ...(Array.isArray(actor?._source?.system?.attributes?.speed?.otherSpeeds)
+      ? actor._source.system.attributes.speed.otherSpeeds
+      : [])
+  ];
+
+  const flySpeeds = otherSpeeds
+    .filter(speed => speed?.type === 'fly')
+    .map(getSpeedValue)
+    .filter(speed => speed !== null);
+  return flySpeeds.length ? Math.max(...flySpeeds) : 0;
+}
+
+function getSpeedValue(speed) {
+  const value = typeof speed === 'number' ? speed : speed?.value;
+  return Number.isFinite(value) ? Math.max(0, value) : null;
 }

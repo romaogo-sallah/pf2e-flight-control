@@ -1,29 +1,31 @@
 import { arrowRotationForRelativeTurn } from '../core/flight-fan.mjs';
+import { getCellCenterPoint } from './token-adapter.mjs';
 
 export class FlightOverlay {
   constructor() {
     this.container = null;
+    this.directionMarker = null;
     this.clickHandler = null;
   }
 
   ensureContainer() {
     if (this.container?.destroyed === false) return this.container;
-    if (!canvas?.interface) return null;
-    if (typeof canvas.interface.addChild === 'function') {
-      this.container = new PIXI.Container();
-      this.container.name = 'pf2e-flight-control-overlay';
-      canvas.interface.addChild(this.container);
-      return this.container;
-    }
-    return null;
+    const layer = canvas?.controls;
+    if (typeof layer?.addChild !== 'function') return null;
+    this.container = new PIXI.Container();
+    this.container.name = 'pf2e-flight-control-overlay';
+    layer.addChild(this.container);
+    return this.container;
   }
 
   clear() {
     if (this.container) this.container.removeChildren().forEach(child => child.destroy());
+    this.directionMarker = null;
   }
 
   destroy() {
     this.clear();
+    this.container?.parent?.removeChild(this.container);
     this.container?.destroy();
     this.container = null;
   }
@@ -33,21 +35,7 @@ export class FlightOverlay {
     const container = this.ensureContainer();
     if (!container) return;
 
-    if (origin) {
-      const marker = new PIXI.Text('⇧', new PIXI.TextStyle({
-        fill: '#66e5ff',
-        stroke: '#071a22',
-        strokeThickness: 5,
-        fontFamily: 'Arial',
-        fontSize: Math.max(20, canvas.grid.size * 0.46),
-        fontWeight: 'bold',
-        align: 'center'
-      }));
-      marker.anchor.set(0.5);
-      marker.position.set(origin.x, origin.y);
-      marker.rotation = arrowRotationForRelativeTurn(0, fanHeading);
-      container.addChild(marker);
-    }
+    this.updateDirectionMarker(origin, fanHeading);
 
     if (!fan?.cells?.length) return;
 
@@ -55,7 +43,7 @@ export class FlightOverlay {
     const squares = new PIXI.Graphics();
     squares.beginFill(0x0b3d25, 0.52);
     for (const cell of fan.cells) {
-      const point = canvas.grid.getCenterPoint({ i: cell.x, j: cell.y });
+      const point = getCellCenterPoint(cell);
       if (!point) continue;
       squares.drawRect(
         point.x - cellSize / 2 + 1,
@@ -68,7 +56,7 @@ export class FlightOverlay {
     container.addChild(squares);
 
     for (const cell of fan.cells) {
-      const point = canvas.grid.getCenterPoint({ i: cell.x, j: cell.y });
+      const point = getCellCenterPoint(cell);
       if (!point) continue;
       const style = new PIXI.TextStyle({
         fill: '#ffe080',
@@ -88,8 +76,11 @@ export class FlightOverlay {
       text.cursor = 'pointer';
       text.on('pointerover', () => this.showTooltip(cell, text));
       text.on('pointerout', () => this.hideTooltip());
-      text.on('pointerdown', event => {
+      text.on('pointerdown', event => event?.stopPropagation?.());
+      text.on('pointertap', event => {
         event?.stopPropagation?.();
+        event?.preventDefault?.();
+        if (event?.button !== 0) return;
         onSelect?.(cell);
       });
       if (cell.options.length > 1) {
@@ -100,6 +91,29 @@ export class FlightOverlay {
       }
       container.addChild(text);
     }
+    if (this.directionMarker) {
+      container.setChildIndex(this.directionMarker, container.children.length - 1);
+    }
+  }
+
+  updateDirectionMarker(origin, fanHeading) {
+    if (!origin || !this.container || this.container.destroyed) return;
+    if (!this.directionMarker) {
+      this.directionMarker = new PIXI.Text('⇧', new PIXI.TextStyle({
+        fill: '#66e5ff',
+        stroke: '#071a22',
+        strokeThickness: 5,
+        fontFamily: 'Arial',
+        fontSize: Math.max(20, canvas.grid.size * 0.46),
+        fontWeight: 'bold',
+        align: 'center'
+      }));
+      this.directionMarker.anchor.set(0.5);
+      this.container.addChild(this.directionMarker);
+    }
+    this.directionMarker.position.set(origin.x, origin.y);
+    this.directionMarker.rotation = arrowRotationForRelativeTurn(0, fanHeading);
+    this.container.setChildIndex(this.directionMarker, this.container.children.length - 1);
   }
 
   showTooltip(cell, target) {

@@ -8,16 +8,17 @@ PF2e Flight Control is a Foundry VTT V14 module that renders a deterministic, ro
 2. Paste this manifest URL:
    `https://github.com/romaogo-sallah/pf2e-flight-control/releases/latest/download/module.json`
 3. Install and enable **PF2e Flight Control** in a world.
-4. Select a player-owned token or GM-controlled NPC, then use **Start Fly movement** in the control panel.
+4. Select a player-owned token or GM-controlled NPC, then click **Flight Control** in the Token Controls toolbar to open its panel.
 
 Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-control` so `module.json` is directly inside that folder.
 
 ## Controls
 
 - Start and exit a Fly movement budget without spending an action automatically.
+- Drag the title bar to move the panel; minimize or close it and reopen it from Token Controls.
 - Change selected speed and target altitude in 5-foot increments.
 - Hover a reachable arrow to inspect the route, cost, elevation, final heading and remaining budget.
-- Click an arrow to move along the previewed route.
+- Left-click an arrow to move along the previewed route.
 - Choose the flight course in the panel before starting a new budget; the token artwork is not rotated.
 - Reverse 180 degrees, hover, land and undo are presented as separate controls.
 
@@ -33,6 +34,13 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.2 adds a flight-course selector, dark-green reachable-cell tint and higher-contrast arrows.
 - Version 0.1.3 rotates route arrows by the fan course plus their relative turns, adds a current-heading marker on the token, and allows manual course changes with the provisional cost above.
 - Version 0.1.4 uses a rotated `⇧` glyph and verifies that reachable fan geometry rotates with the selected course.
+- Version 0.1.5 aligns engine east/south coordinates with Foundry's column/row offsets, refreshes the fan from committed token positions, and draws the current-heading marker above the token and fan cells.
+- Version 0.1.6 derives the speed cap from the selected actor's calculated fly speed and confirms route movement with a left-click on an arrow.
+- Version 0.1.7 adds a movable, minimizable and closable flight panel with a Token Controls reopen button, and synchronizes elevation steps with GALC auto-level changes.
+
+## GALC compatibility
+
+When Global Auto Level Change (GALC) is active and auto-level changes are enabled for the scene, flight routes wait for GALC to finish changing a token's level before committing the next elevation step. GALC's scene behavior, level groups and inclusion settings are respected. If GALC does not complete an expected level change, the remaining route stops and Foundry reports the issue rather than leaving the flight state silently out of sync.
 
 ## Experimental provisional policies
 

@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  getCellCenterPoint,
+  getTokenGridPosition,
+  getTokenPixelCenter
+} from '../scripts/foundry/token-adapter.mjs';
+
+test('maps Foundry row/column offsets to east/south engine coordinates', () => {
+  globalThis.canvas = {
+    grid: {
+      size: 100,
+      getOffset: ({ x, y }) => ({
+        i: Math.floor(y / 100),
+        j: Math.floor(x / 100)
+      }),
+      getCenterPoint: ({ i, j }) => ({
+        x: (j + 0.5) * 100,
+        y: (i + 0.5) * 100
+      })
+    }
+  };
+  const token = { center: { x: 250, y: 450 } };
+
+  assert.deepEqual(getTokenGridPosition(token), { x: 2, y: 4 });
+  assert.deepEqual(getCellCenterPoint({ x: 2, y: 4 }), { x: 250, y: 450 });
+});
+
+test('uses committed coordinates for fan position and the rendered center for the marker', () => {
+  globalThis.canvas = {
+    grid: {
+      size: 100,
+      sizeX: 100,
+      sizeY: 100,
+      getOffset: ({ x, y }) => ({
+        i: Math.floor(y / 100),
+        j: Math.floor(x / 100)
+      })
+    }
+  };
+  const renderedCenter = { x: 75, y: 125 };
+  const token = {
+    center: renderedCenter,
+    document: {
+      _source: { x: 400, y: 600, width: 1, height: 1 },
+      width: 1,
+      height: 1
+    }
+  };
+  assert.equal(getTokenPixelCenter(token), renderedCenter);
+  assert.deepEqual(getTokenGridPosition(token), { x: 4, y: 6 });
+  assert.deepEqual(getTokenPixelCenter({
+    center: null,
+    document: { _source: { x: 100, y: 200, width: 2, height: 1 }, width: 2, height: 1 }
+  }), { x: 200, y: 250 });
+});

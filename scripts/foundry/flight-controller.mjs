@@ -1,6 +1,12 @@
-import { generateFoundryFan, canControlToken } from './token-adapter.mjs';
+import {
+  generateFoundryFan,
+  canControlToken,
+  getCellCenterPoint,
+  getTokenPixelCenter
+} from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
 import { getActorMaxFlySpeed } from './token-adapter.mjs';
+import { getGalcLevelChangeTarget, waitForGalcLevelChange } from './galc-compat.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 
 export class FlightController {
@@ -16,14 +22,16 @@ export class FlightController {
       this.overlay?.clear();
       return null;
     }
-    const fan = generateFoundryFan(this.token, this.state, step => {
-      return canvas?.grid?.isAdjacent?.(step.from, step.to) ?? true;
-    });
+    const fan = generateFoundryFan(this.token, this.state, step =>
+      canvas?.grid?.isAdjacent?.(
+        { i: step.from.y, j: step.from.x },
+        { i: step.to.y, j: step.to.x }
+      ) ?? true);
     this.overlay?.render(
       fan,
       cell => this.commitRoute(cell),
       this.state.heading,
-      this.token.center
+      getTokenPixelCenter(this.token)
     );
     return fan;
   }
@@ -111,12 +119,36 @@ export class FlightController {
     try {
       const prior = serializeFlightState(this.state);
       for (const step of cell.path) {
-        const point = canvas.grid.getCenterPoint({ i: step.x, j: step.y });
-        await this.token.document.update({
+        const point = getCellCenterPoint(step);
+        const document = this.token.document;
+        const targetLevel = getGalcLevelChangeTarget(document, step.elevation);
+        await document.update({
           x: point.x - this.token.document.width * canvas.grid.size / 2,
           y: point.y - this.token.document.height * canvas.grid.size / 2,
           elevation: step.elevation
         });
+        if (targetLevel && !await waitForGalcLevelChange(document, targetLevel)) {
+          const remainingMovement = step.remaining;
+          this.state = {
+            ...this.state,
+            active: false,
+            elevation: step.elevation,
+            targetElevation: step.elevation,
+            heading: step.heading,
+            remainingMovement,
+            spentThisFly: this.state.selectedSpeed - remainingMovement,
+            distanceSinceTurn: 0,
+            diagonalParity: 0,
+            turnSide: 0,
+            undo: null
+          };
+          await this.persist();
+          this.overlay?.clear();
+          this.hud?.render();
+          console.error(`PF2e Flight Control: GALC did not change ${document.name}'s level to ${targetLevel}`);
+          ui.notifications.error(`GALC did not change ${document.name}'s level; the flight route was stopped.`);
+          return false;
+        }
       }
       this.state = {
         ...this.state,

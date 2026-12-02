@@ -13,13 +13,20 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
     grid: {
       type: 1,
       size: 100,
-      getOffset: () => ({ i: 0, j: 0 })
+      getOffset: () => ({ i: 0, j: 0 }),
+      isAdjacent: (from, to) => {
+        if (from.i === 0 && from.j === 0 && to.i === -1 && to.j === 0) {
+          adjacentNorthStep = true;
+        }
+        return true;
+      }
     }
   };
+  let adjacentNorthStep = false;
 
   const token = {
     actor: {
-      system: { attributes: { speed: { fly: { value: 60 } } } },
+      system: { movement: { speeds: { fly: { value: 60 } } } },
       testUserPermission: () => true
     },
     center: { x: 50, y: 50 },
@@ -68,6 +75,7 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
   assert.equal(markerHeading, 0);
   assert.equal(markerOrigin, token.center);
   assert.equal(renderedFan, fan);
+  assert.equal(adjacentNorthStep, true);
 });
 
 test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees', () => {
@@ -118,4 +126,77 @@ test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees',
   assert.equal(controller.state.turnSide, 0);
   assert.equal(controller.canSetHeading(7), false);
   assert.equal(controller.state.remainingMovement, 35);
+});
+
+test('waits for GALC to change levels before committing the next flight step', async () => {
+  const scene = {
+    flags: { galc: { behavior: 'on' } },
+    levels: [
+      { id: 'lower', elevation: { bottom: 0, top: 10 }, flags: { galc: {} } },
+      { id: 'upper', elevation: { bottom: 10, top: 20 }, flags: { galc: {} } }
+    ]
+  };
+  globalThis.game = {
+    user: { isGM: true },
+    modules: new Map([['galc', { active: true }]]),
+    settings: { get: (_moduleId, key) => key === 'defaultSB' ? 'on' : 'included' }
+  };
+  globalThis.canvas = {
+    scene,
+    grid: {
+      size: 100,
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  const updates = [];
+  const document = {
+    name: 'Flying token',
+    elevation: 0,
+    level: 'lower',
+    parent: scene,
+    width: 1,
+    height: 1,
+    update: async changes => {
+      updates.push({ elevation: changes.elevation, level: document.level });
+      document.elevation = changes.elevation;
+      if (changes.elevation === 10) {
+        setTimeout(() => { document.level = 'upper'; }, 30);
+      }
+    },
+    setFlag: async () => {}
+  };
+  const controller = new FlightController({
+    token: { actor: {}, document },
+    state: {
+      active: false,
+      elevation: 0,
+      selectedSpeed: 20,
+      remainingMovement: 20,
+      spentThisFly: 0,
+      heading: 0,
+      targetElevation: 0,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  await controller.commitRoute({
+    path: [
+      { x: 0, y: -1, heading: 0, elevation: 10, remaining: 15 },
+      { x: 0, y: -2, heading: 0, elevation: 15, remaining: 10 }
+    ],
+    elevation: 15,
+    heading: 0,
+    remainingMovement: 10,
+    distanceSinceTurn: 10,
+    diagonalParity: 0,
+    turnSide: 0
+  });
+
+  assert.deepEqual(updates, [
+    { elevation: 10, level: 'lower' },
+    { elevation: 15, level: 'upper' }
+  ]);
+  assert.equal(controller.state.elevation, 15);
 });

@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FlightOverlay } from '../scripts/foundry/flight-overlay.mjs';
+
+class FakeDisplayObject {
+  constructor() {
+    this.destroyed = false;
+    this.handlers = {};
+    this.anchor = { set() {} };
+    this.position = { set() {} };
+  }
+
+  on(type, handler) {
+    this.handlers[type] = handler;
+  }
+
+  destroy() {
+    this.destroyed = true;
+  }
+}
+
+class FakeContainer extends FakeDisplayObject {
+  constructor() {
+    super();
+    this.children = [];
+  }
+
+  addChild(child) {
+    this.children.push(child);
+    child.parent = this;
+    return child;
+  }
+
+  removeChildren() {
+    const children = this.children;
+    this.children = [];
+    return children;
+  }
+
+  setChildIndex(child, index) {
+    this.children.splice(this.children.indexOf(child), 1);
+    this.children.splice(index, 0, child);
+  }
+}
+
+class FakeGraphics extends FakeDisplayObject {
+  beginFill() { return this; }
+  drawRect() { return this; }
+  drawCircle() { return this; }
+  endFill() { return this; }
+}
+
+class FakeText extends FakeDisplayObject {
+  constructor(text, style) {
+    super();
+    this.text = text;
+    this.style = style;
+  }
+}
+
+test('route arrows confirm movement only with a left-button tap', () => {
+  const controls = new FakeContainer();
+  globalThis.PIXI = {
+    Container: FakeContainer,
+    Graphics: FakeGraphics,
+    Text: FakeText,
+    TextStyle: class {}
+  };
+  globalThis.canvas = {
+    controls,
+    grid: {
+      size: 100,
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+
+  const cell = {
+    x: 1,
+    y: 0,
+    heading: 2,
+    direction: 'E',
+    remainingMovement: 10,
+    cost: 5,
+    elevation: 0,
+    turns: 0,
+    path: [],
+    options: [{}]
+  };
+  let selected = 0;
+  const overlay = new FlightOverlay();
+  overlay.render({ cells: [cell] }, () => selected++, 2, { x: 50, y: 50 });
+  const arrow = overlay.container.children.find(child =>
+    child instanceof FakeText && child.handlers.pointertap);
+  assert.ok(arrow);
+
+  let stopped = 0;
+  let prevented = 0;
+  const pointerDown = button => arrow.handlers.pointerdown({
+    button,
+    stopPropagation: () => stopped++
+  });
+  const dispatchTap = button => arrow.handlers.pointertap({
+    button,
+    stopPropagation: () => stopped++,
+    preventDefault: () => prevented++
+  });
+  pointerDown(0);
+  dispatchTap(0);
+  pointerDown(2);
+  dispatchTap(2);
+
+  assert.equal(selected, 1);
+  assert.equal(stopped, 4);
+  assert.equal(prevented, 2);
+});

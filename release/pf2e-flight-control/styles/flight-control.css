@@ -22,6 +22,33 @@
   gap: 8px;
 }
 
+.pf2e-flight-control .fc-titlebar {
+  cursor: move;
+  touch-action: none;
+}
+
+.pf2e-flight-control .fc-titlebar strong {
+  flex: 1;
+}
+
+.pf2e-flight-control .fc-window-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.pf2e-flight-control .fc-window-actions button {
+  min-width: 24px;
+  padding: 1px 5px;
+}
+
+.pf2e-flight-control .fc-content {
+  margin-top: 6px;
+}
+
+.pf2e-flight-control.is-minimized .fc-content {
+  display: none;
+}
+
 .pf2e-flight-control header label {
   display: flex;
   align-items: center;

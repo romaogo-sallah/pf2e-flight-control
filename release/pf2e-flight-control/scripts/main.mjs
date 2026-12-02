@@ -1,15 +1,57 @@
 import { FlightOverlay } from './foundry/flight-overlay.mjs';
 import { FlightController } from './foundry/flight-controller.mjs';
 import { FlightHud } from './foundry/flight-hud.mjs';
-import { createFlightState, startFlyBudget } from './core/flight-state.mjs';
+import { createFlightState, limitFlightSpeed } from './core/flight-state.mjs';
 import { getManeuverAllowance } from './core/flight-policy.mjs';
-import { getActorMaxFlySpeed } from './foundry/token-adapter.mjs';
+import {
+  getActorMaxFlySpeed,
+  getTokenElevation,
+  getTokenGridPosition,
+  getTokenPixelCenter
+} from './foundry/token-adapter.mjs';
 
 const flightControls = new Map();
 let selectedOverlay = null;
+const queuedRefreshes = new Set();
+const lastRenderedPositions = new Map();
 
 function getSelectedToken() {
   return canvas?.tokens?.controlled?.[0] ?? null;
+}
+
+function openSelectedFlightControl() {
+  const token = getSelectedToken();
+  if (!token?.actor) {
+    ui.notifications.warn('Control a token to open Flight Control.');
+    return;
+  }
+  if (!flightControls.get(token.document.uuid)?.hud) syncSelectedToken();
+  flightControls.get(token.document.uuid)?.hud?.open();
+}
+
+function addFlightControlTool(controls) {
+  const tokenControls = Array.isArray(controls)
+    ? controls.find(group => ['token', 'tokens'].includes(group.name))
+    : controls.tokens ?? controls.token;
+  if (!tokenControls) return;
+  const name = 'pf2e-flight-control';
+  const onChange = () => openSelectedFlightControl();
+  const tool = {
+    name,
+    title: 'Flight Control',
+    icon: 'fa-solid fa-feather-pointed',
+    order: 99,
+    button: true,
+    control: true,
+    onChange,
+    onClick: onChange
+  };
+  if (Array.isArray(tokenControls.tools)) {
+    if (!tokenControls.tools.some(existing => existing.name === name)) tokenControls.tools.push(tool);
+  } else {
+    tokenControls.tools ??= {};
+    tokenControls.tools[name] = tool;
+  }
 }
 
 function syncSelectedToken() {
@@ -21,7 +63,8 @@ function syncSelectedToken() {
     if (controller.hud?.element) controller.hud.element.hidden = true;
   }
   if (!token?.actor) return;
-  let state = createFlightState(token, getActorMaxFlySpeed(token.actor));
+  const maxFlySpeed = getActorMaxFlySpeed(token.actor);
+  const state = createFlightState(token, maxFlySpeed);
   state.maneuverAllowance = getManeuverAllowance(token.actor);
   if (!state.maneuverAllowanceUsed) state.maneuverAllowanceUsed = 0;
   if (!flightControls.has(token.document.uuid)) {
@@ -37,6 +80,7 @@ function syncSelectedToken() {
   if (!controller.hud) {
     controller.state = state;
   } else {
+    controller.state = limitFlightSpeed(controller.state, maxFlySpeed);
     controller.state.maneuverAllowance = state.maneuverAllowance;
   }
 
@@ -46,8 +90,46 @@ function syncSelectedToken() {
     controller.hud = hud;
   }
   hud.render();
+  const position = getTokenGridPosition(token);
+  if (position) {
+    lastRenderedPositions.set(
+      token.document.uuid,
+      `${position.x},${position.y},${getTokenElevation(token)},${token.document.level ?? ''}`
+    );
+  }
   controller.refresh();
 }
+
+function scheduleSelectedTokenRefresh(documentId) {
+  if (queuedRefreshes.has(documentId)) return;
+  queuedRefreshes.add(documentId);
+  requestAnimationFrame(() => {
+    queuedRefreshes.delete(documentId);
+    const token = canvas?.tokens?.controlled?.find(controlled =>
+      controlled.document.id === documentId);
+    if (!token) return;
+    const controller = flightControls.get(token.document.uuid);
+    if (!controller || controller.submitting) return;
+    controller.token = token;
+    const position = getTokenGridPosition(token);
+    const positionKey = position
+      ? `${position.x},${position.y},${getTokenElevation(token)},${token.document.level ?? ''}`
+      : null;
+    const previousPosition = lastRenderedPositions.get(token.document.uuid);
+    if (positionKey && positionKey !== previousPosition) {
+      lastRenderedPositions.set(token.document.uuid, positionKey);
+      controller.refresh();
+      controller.hud?.render();
+    } else {
+      controller.overlay?.updateDirectionMarker(
+        getTokenPixelCenter(token),
+        controller.state.heading
+      );
+    }
+  });
+}
+
+Hooks.on('getSceneControlButtons', addFlightControlTool);
 
 Hooks.once('init', () => {
   game.settings.register('pf2e-flight-control', 'enabled', {
@@ -63,17 +145,18 @@ Hooks.once('init', () => {
 Hooks.once('ready', () => {
   Hooks.on('controlToken', () => syncSelectedToken());
   Hooks.on('updateToken', (document) => {
-    const token = canvas?.tokens?.controlled?.find(controlled => controlled.document.uuid === document.uuid);
-    const controller = token ? flightControls.get(token.document.uuid) : null;
-    if (controller && !controller.submitting) {
-      controller.refresh();
-      controller.hud?.render();
-    }
+    scheduleSelectedTokenRefresh(document.id);
+  });
+  Hooks.on('refreshToken', token => {
+    const document = token?.document ?? token;
+    if (document?.id) scheduleSelectedTokenRefresh(document.id);
   });
   Hooks.on('canvasReady', () => syncSelectedToken());
   Hooks.on('canvasTearDown', () => {
     selectedOverlay?.destroy();
     selectedOverlay = null;
+    queuedRefreshes.clear();
+    lastRenderedPositions.clear();
   });
   syncSelectedToken();
 
