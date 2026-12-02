@@ -97,12 +97,15 @@
 .pf2e-flight-control-tooltip {
   position: fixed;
   left: 16px;
-  bottom: 16px;
+  top: 16px;
   z-index: 100;
-  max-width: 420px;
+  box-sizing: border-box;
+  max-width: min(420px, calc(100vw - 16px));
+  max-height: calc(100vh - 16px);
   padding: 8px 10px;
   color: #eee;
   background: rgba(15, 15, 15, 0.95);
   border: 1px solid #a17b33;
+  overflow: auto;
   pointer-events: none;
 }

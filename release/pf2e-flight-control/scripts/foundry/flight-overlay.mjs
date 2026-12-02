@@ -74,7 +74,8 @@ export class FlightOverlay {
       text.rotation = arrowRotationForRelativeTurn(relativeTurn, fanHeading);
       text.eventMode = 'static';
       text.cursor = 'pointer';
-      text.on('pointerover', () => this.showTooltip(cell, text));
+      text.on('pointerover', event => this.showTooltip(cell, event));
+      text.on('pointermove', event => this.positionTooltip(event));
       text.on('pointerout', () => this.hideTooltip());
       text.on('pointerdown', event => event?.stopPropagation?.());
       text.on('pointertap', event => {
@@ -116,7 +117,7 @@ export class FlightOverlay {
     this.container.setChildIndex(this.directionMarker, this.container.children.length - 1);
   }
 
-  showTooltip(cell, target) {
+  showTooltip(cell, event) {
     const tooltip = document.querySelector('#pf2e-flight-control-tooltip');
     if (!tooltip) return;
     tooltip.innerHTML = `
@@ -124,6 +125,35 @@ export class FlightOverlay {
       <div>Cost ${cell.cost} ft · elevation ${cell.elevation} ft · ${cell.turns} turns</div>
       <div>${cell.path.map(p => `(${p.x},${p.y})`).join(' → ')}</div>`;
     tooltip.hidden = false;
+    this.positionTooltip(event);
+  }
+
+  positionTooltip(event) {
+    const tooltip = document.querySelector('#pf2e-flight-control-tooltip');
+    if (!tooltip || tooltip.hidden) return;
+
+    const nativeEvent = event?.nativeEvent ?? event?.data?.originalEvent ?? event;
+    const client = nativeEvent?.client ?? event?.client;
+    const x = nativeEvent?.clientX ?? client?.x;
+    const y = nativeEvent?.clientY ?? client?.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+
+    const gap = 14;
+    const margin = 8;
+    let left = x + gap;
+    let top = y + gap;
+    if (left + tooltip.offsetWidth > window.innerWidth - margin) {
+      left = x - tooltip.offsetWidth - gap;
+    }
+    if (top + tooltip.offsetHeight > window.innerHeight - margin) {
+      top = y - tooltip.offsetHeight - gap;
+    }
+    const maxLeft = Math.max(margin, window.innerWidth - tooltip.offsetWidth - margin);
+    const maxTop = Math.max(margin, window.innerHeight - tooltip.offsetHeight - margin);
+    tooltip.style.left = `${Math.max(margin, Math.min(maxLeft, left))}px`;
+    tooltip.style.top = `${Math.max(margin, Math.min(maxTop, top))}px`;
+    tooltip.style.right = 'auto';
+    tooltip.style.bottom = 'auto';
   }
 
   hideTooltip() {

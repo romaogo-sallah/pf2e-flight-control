@@ -113,3 +113,35 @@ test('route arrows confirm movement only with a left-button tap', () => {
   assert.equal(stopped, 4);
   assert.equal(prevented, 2);
 });
+
+test('route tooltip follows the pointer and stays inside the viewport', () => {
+  const tooltip = {
+    hidden: true,
+    innerHTML: '',
+    offsetWidth: 200,
+    offsetHeight: 80,
+    style: {}
+  };
+  globalThis.document = {
+    querySelector: selector =>
+      selector === '#pf2e-flight-control-tooltip' ? tooltip : null
+  };
+  globalThis.window = { innerWidth: 800, innerHeight: 600 };
+
+  const overlay = new FlightOverlay();
+  overlay.showTooltip({
+    direction: 'SE',
+    remainingMovement: 0,
+    cost: 30,
+    elevation: 55,
+    turns: 2,
+    path: [{ x: 23, y: 21 }, { x: 24, y: 22 }]
+  }, { nativeEvent: { clientX: 200, clientY: 100 } });
+
+  assert.equal(tooltip.style.left, '214px');
+  assert.equal(tooltip.style.top, '114px');
+
+  overlay.positionTooltip({ nativeEvent: { clientX: 790, clientY: 590 } });
+  assert.equal(tooltip.style.left, '576px');
+  assert.equal(tooltip.style.top, '496px');
+});
