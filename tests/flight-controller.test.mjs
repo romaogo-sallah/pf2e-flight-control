@@ -183,6 +183,83 @@ test('a 180-degree maneuver preserves movement and keeps the flight fan active',
   assert.ok(renderedFan.cells.length > 0);
 });
 
+test('undo restores the token position and elevation before the last route move', async () => {
+  globalThis.game = { user: { isGM: true } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  globalThis.canvas = {
+    scene: { grid: { units: 'ft', distance: 5 } },
+    grid: {
+      type: 1,
+      size: 100,
+      getOffset: () => ({ i: 0, j: 0 }),
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  const updates = [];
+  const document = {
+    elevation: 0,
+    x: 100,
+    y: 200,
+    width: 1,
+    height: 1,
+    update: async changes => {
+      updates.push(changes);
+      Object.assign(document, changes);
+    },
+    setFlag: async () => {}
+  };
+  const controller = new FlightController({
+    token: {
+      actor: {},
+      center: { x: 150, y: 250 },
+      document
+    },
+    state: {
+      active: true,
+      stopped: false,
+      elevation: 0,
+      selectedSpeed: 30,
+      remainingMovement: 30,
+      spentThisFly: 0,
+      heading: 2,
+      targetElevation: 5,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  await controller.commitRoute({
+    path: [{ x: 2, y: 3, heading: 2, elevation: 5, remaining: 25 }],
+    elevation: 5,
+    heading: 2,
+    remainingMovement: 25,
+    distanceSinceTurn: 5,
+    diagonalParity: 0,
+    turnSide: 0
+  });
+  assert.deepEqual(
+    { x: document.x, y: document.y, elevation: document.elevation },
+    { x: 200, y: 300, elevation: 5 }
+  );
+
+  await controller.undo();
+
+  assert.deepEqual(updates, [
+    { x: 200, y: 300, elevation: 5 },
+    { x: 100, y: 200, elevation: 0 }
+  ]);
+  assert.deepEqual(
+    { x: document.x, y: document.y, elevation: document.elevation },
+    { x: 100, y: 200, elevation: 0 }
+  );
+  assert.equal(controller.state.remainingMovement, 30);
+  assert.equal(controller.state.undo, null);
+});
+
 test('waits for GALC to change levels before committing the next flight step', async () => {
   const scene = {
     flags: { galc: { behavior: 'on' } },

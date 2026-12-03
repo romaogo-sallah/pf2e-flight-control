@@ -118,10 +118,17 @@ export class FlightController {
     if (!cell?.path?.length) return false;
     this.submitting = true;
     try {
-      const prior = serializeFlightState(this.state);
+      const document = this.token.document;
+      const prior = {
+        ...serializeFlightState(this.state),
+        tokenPosition: {
+          x: document.x,
+          y: document.y,
+          elevation: document.elevation
+        }
+      };
       for (const step of cell.path) {
         const point = getCellCenterPoint(step);
-        const document = this.token.document;
         const targetLevel = getGalcLevelChangeTarget(document, step.elevation);
         await document.update({
           x: point.x - this.token.document.width * canvas.grid.size / 2,
@@ -170,11 +177,35 @@ export class FlightController {
     }
   }
 
-  undo() {
+  async undo() {
     if (!this.state.undo || !canControlToken(this.token)) return false;
     const undo = serializeFlightState(this.state.undo);
-    this.state = { ...undo, undo: null };
-    this.persist();
+    const { tokenPosition, ...restoredState } = undo;
+    const document = this.token.document;
+    if (tokenPosition && [tokenPosition.x, tokenPosition.y, tokenPosition.elevation]
+      .every(Number.isFinite)) {
+      const targetLevel = getGalcLevelChangeTarget(document, tokenPosition.elevation);
+      await document.update({
+        x: tokenPosition.x,
+        y: tokenPosition.y,
+        elevation: tokenPosition.elevation
+      });
+      if (targetLevel && !await waitForGalcLevelChange(document, targetLevel)) {
+        this.state = {
+          ...restoredState,
+          active: false,
+          undo: null
+        };
+        await this.persist();
+        this.overlay?.clear();
+        this.hud?.render();
+        console.error(`PF2e Flight Control: GALC did not change ${document.name}'s level to ${targetLevel}`);
+        ui.notifications.error(`GALC did not change ${document.name}'s level; the undo was stopped.`);
+        return false;
+      }
+    }
+    this.state = { ...restoredState, undo: null };
+    await this.persist();
     return this.refresh();
   }
 
