@@ -20,6 +20,7 @@ function fakeElement() {
     ['.fc-remaining', text()],
     ['.fc-maneuvers', text()],
     ['[data-action="reverse"]', text()],
+    ['[data-action="undo"]', text()],
     ['.fc-minimize', minimize]
   ]);
   return {
@@ -73,6 +74,56 @@ test('HUD can close, reopen, minimize, and restore', () => {
   hud.toggleMinimized();
   assert.equal(element.classes.has('is-minimized'), false);
   assert.equal(element.controls.get('.fc-minimize').textContent, '−');
+});
+
+test('Fall action dispatches without Land or Exit actions', () => {
+  const actions = [];
+  const hud = new FlightHud({
+    state: {},
+    fall: () => {
+      actions.push('fall');
+      return Promise.resolve(true);
+    },
+    setTargetElevation: () => actions.push('land'),
+    persist: () => actions.push('exit'),
+    refresh: () => actions.push('exit')
+  });
+  hud.render = () => {};
+
+  hud.onAction('land');
+  hud.onAction('exit');
+  hud.onAction('fall');
+
+  assert.deepEqual(actions, ['fall']);
+});
+
+test('Undo is enabled only while a committed route can be restored', () => {
+  const element = fakeElement();
+  const state = {
+    heading: 0,
+    selectedSpeed: 30,
+    targetElevation: 0,
+    elevation: 0,
+    remainingMovement: 30,
+    maneuverAllowance: 1,
+    maneuverAllowanceUsed: 0,
+    undo: null,
+    undoHistory: []
+  };
+  const hud = new FlightHud({
+    token: { actor: { system: { movement: { speeds: { fly: { value: 30 } } } } } },
+    state,
+    canSetHeading: () => true
+  });
+  hud.element = element;
+  hud.positionRestored = true;
+
+  hud.render();
+  assert.equal(element.controls.get('[data-action="undo"]').disabled, true);
+
+  state.undoHistory.push({});
+  hud.render();
+  assert.equal(element.controls.get('[data-action="undo"]').disabled, false);
 });
 
 test('HUD titlebar dragging saves the position and removes listeners on release', async () => {

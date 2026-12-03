@@ -14,7 +14,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 
 ## Controls
 
-- Start and exit a Fly movement budget without spending an action automatically.
+- Start a Fly movement budget without spending an action automatically; Hover ends the active budget.
 - Flight controls are available only when the token has a fly speed and its current movement mode is Fly.
 - Drag the title bar to move the panel; its position is saved per client and restored after restarting Foundry. Minimize or close it and reopen it from Token Controls.
 - Change selected speed and target altitude in 5-foot increments.
@@ -48,6 +48,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.15 only enables Flight Control for tokens with a calculated fly speed.
 - Version 0.1.16 requires Fly to be the token's current movement mode and reacts when that selection changes.
 - Version 0.1.17 checks each simulated flight step against Foundry walls and stops routes at blocked edges.
+- Version 0.1.18 replaces Land and Exit with Fall, which moves to the nearest lower surface and applies PF2e fall damage.
 
 ## GALC compatibility
 
@@ -65,11 +66,11 @@ These defaults are not claims of PF2e RAW and require owner review:
 | Reverse 180 | Costs one Maneuver in Flight allowance; simple Master DC 30 override |
 | Manual course change | Free before movement or after Hover; mid-Fly changes up to 90° cost one Maneuver in Flight allowance and reset turn-distance accumulation |
 | Hover | Zero-movement Fly action; ends active budget; does not consume maneuver allowance |
-| Landing | GM-confirmed elevation; no assumed terrain surface or pure-vertical route |
+| Falling | Moves to the nearest lower scene Level surface; scenes without Levels use elevation 0 as ground |
 | Undo | Restores the token's prior position and local flight state; keeps up to five committed routes |
 | Elevation | 5-foot increments toward the target before horizontal continuation |
 
-The module does not automate reactions, fall consequences, airborne maintenance or native action-tracking. When PF2e APIs cannot prove an interaction, it defers to GM adjudication.
+Fall distance reductions from Cat Fall, equipped Daredevil Boots and gliding membranes are applied before halving and rounding down; independent reductions stack, while Daredevil Boots improve Cat Fall's proficiency benefit. PF2e's native damage application handles fall-damage immunities, resistances and weaknesses. The module does not automate falling reactions, airborne maintenance or native action-tracking.
 
 ## API
 

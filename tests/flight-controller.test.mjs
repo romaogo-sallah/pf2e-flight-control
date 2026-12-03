@@ -220,6 +220,111 @@ test('flight fan stops at blocking walls and does not simulate beyond them', () 
   assert.equal(renderedFan, fan);
 });
 
+test('fall moves to the nearest surface and applies PF2e fall damage', async () => {
+  globalThis.game = {
+    user: { isGM: true },
+    modules: new Map()
+  };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  const scene = {
+    grid: { units: 'ft', distance: 5 },
+    levels: [
+      { id: 'lower', elevation: { bottom: 0, top: 10 } },
+      { id: 'upper', elevation: { bottom: 10, top: 20 } }
+    ]
+  };
+  globalThis.canvas = { scene, grid: { type: 1 } };
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: message => warnings.push(message) } };
+  const messages = [];
+  class DamageRoll {
+    constructor(formula) { this.formula = formula; }
+    async evaluate() { return this; }
+    async toMessage(message) { messages.push({ formula: this.formula, message }); }
+  }
+  globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
+  globalThis.ChatMessage = { getSpeaker: () => ({ alias: 'Flying actor' }) };
+  let appliedDamage = null;
+  const actor = {
+    items: [],
+    applyDamage: async data => { appliedDamage = data; }
+  };
+  const document = {
+    parent: scene,
+    name: 'Flying actor',
+    elevation: 15,
+    x: 100,
+    y: 200,
+    update: async changes => Object.assign(document, changes),
+    setFlag: async () => {}
+  };
+  const controller = new FlightController({
+    token: { actor, document },
+    state: {
+      active: true,
+      stopped: false,
+      selectedSpeed: 30,
+      remainingMovement: 10,
+      spentThisFly: 20,
+      elevation: 15,
+      targetElevation: 15,
+      heading: 2,
+      distanceSinceTurn: 0,
+      diagonalParity: 0,
+      undo: {},
+      undoHistory: [{}]
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  assert.equal(await controller.fall(), true);
+  assert.equal(document.elevation, 10);
+  assert.equal(document.x, 100);
+  assert.equal(document.y, 200);
+  assert.equal(controller.state.active, false);
+  assert.equal(controller.state.stopped, true);
+  assert.equal(controller.state.remainingMovement, 0);
+  assert.equal(controller.state.undo, null);
+  assert.deepEqual(controller.state.undoHistory, []);
+  assert.equal(messages[0].formula, '2[bludgeoning]');
+  assert.equal(messages[0].message.flags.pf2e.suppressDamageButtons, true);
+  assert.equal(appliedDamage.damage.formula, '2[bludgeoning]');
+  assert.equal(appliedDamage.rollOptions.has('fall-damage'), true);
+  assert.deepEqual(warnings, []);
+});
+
+test('fall does not move when no lower surface is defined', async () => {
+  globalThis.game = { user: { isGM: true }, modules: new Map() };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  const scene = {
+    grid: { units: 'ft', distance: 5 },
+    levels: [{ elevation: { bottom: 0, top: 10 } }]
+  };
+  globalThis.canvas = { scene, grid: { type: 1 } };
+  const warnings = [];
+  globalThis.ui = { notifications: { warn: message => warnings.push(message) } };
+  const document = {
+    parent: scene,
+    elevation: 0,
+    update: async () => { throw new Error('Should not move without a lower surface'); }
+  };
+  const controller = new FlightController({
+    token: { actor: {}, document },
+    state: { elevation: 0, selectedSpeed: 30 },
+    overlay: { clear() {} }
+  });
+
+  assert.equal(await controller.fall(), false);
+  assert.equal(document.elevation, 0);
+  assert.deepEqual(warnings, ['No lower surface zone is defined below this token.']);
+});
+
 test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees', () => {
   globalThis.game = { user: { isGM: false } };
   globalThis.CONST = {

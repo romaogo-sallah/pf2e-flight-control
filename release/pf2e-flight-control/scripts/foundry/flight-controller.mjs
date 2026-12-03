@@ -3,12 +3,15 @@ import {
   canControlToken,
   getCellCenterPoint,
   getActorMaxFlySpeed,
+  getGridDistanceFeet,
   isFlyMovementSelected,
   isTokenMovementBlocked,
+  getTokenElevation,
   getTokenPixelCenter
 } from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
 import { getGalcLevelChangeTarget, waitForGalcLevelChange } from './galc-compat.mjs';
+import { calculateFallDamage, getFirstFallSurfaceElevation } from './fall-rules.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 
 const MAX_UNDO_HISTORY = 5;
@@ -133,6 +136,86 @@ export class FlightController {
     };
     this.overlay?.clear();
     this.persist();
+  }
+
+  async fall() {
+    if (this.submitting || !canControlToken(this.token)) return false;
+    if (!getGridDistanceFeet()) {
+      ui.notifications.warn('Falling requires a square grid measured in feet.');
+      return false;
+    }
+    const document = this.token.document;
+    const currentElevation = getTokenElevation(this.token);
+    const surfaceElevation = getFirstFallSurfaceElevation(
+      document.parent ?? canvas?.scene,
+      currentElevation
+    );
+    if (surfaceElevation === null) {
+      ui.notifications.warn('No lower surface zone is defined below this token.');
+      return false;
+    }
+
+    const result = calculateFallDamage(
+      this.token.actor,
+      currentElevation - surfaceElevation
+    );
+    const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find(roll => roll.name === 'DamageRoll');
+    if (result.damage > 0 &&
+        (typeof DamageRoll !== 'function' ||
+         typeof this.token.actor.applyDamage !== 'function' ||
+         typeof globalThis.ChatMessage?.getSpeaker !== 'function')) {
+      throw new Error('PF2e damage automation is unavailable; the fall was not started.');
+    }
+
+    this.submitting = true;
+    try {
+      const damageRoll = result.damage > 0
+        ? await new DamageRoll(`${result.damage}[bludgeoning]`).evaluate()
+        : null;
+      const targetLevel = getGalcLevelChangeTarget(document, surfaceElevation);
+      await document.update({ elevation: surfaceElevation });
+      const galcChanged = !targetLevel ||
+        await waitForGalcLevelChange(document, targetLevel);
+      this.state = {
+        ...this.state,
+        active: false,
+        stopped: true,
+        elevation: surfaceElevation,
+        targetElevation: surfaceElevation,
+        remainingMovement: 0,
+        spentThisFly: this.state.selectedSpeed,
+        undo: null,
+        undoHistory: []
+      };
+      await this.persist();
+      this.overlay?.clear();
+
+      if (damageRoll) {
+        const speaker = globalThis.ChatMessage.getSpeaker({
+          actor: this.token.actor,
+          token: this.token
+        });
+        await damageRoll.toMessage({
+          speaker,
+          flavor: `Falling damage (${result.adjustedDistance} ft after fall reductions)`,
+          flags: { pf2e: { suppressDamageButtons: true } }
+        });
+        await this.token.actor.applyDamage({
+          damage: damageRoll,
+          token: this.token,
+          rollOptions: new Set(['fall-damage'])
+        });
+      }
+
+      if (!galcChanged) {
+        console.error(`PF2e Flight Control: GALC did not change ${document.name}'s level after the fall`);
+        ui.notifications.error('GALC did not change the token level after the fall.');
+      }
+      this.hud?.render();
+      return galcChanged;
+    } finally {
+      this.submitting = false;
+    }
   }
 
   async commitRoute(cell) {

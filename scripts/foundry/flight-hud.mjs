@@ -42,6 +42,8 @@ export class FlightHud {
       `Maneuvers ${maneuverAllowance - state.maneuverAllowanceUsed}/${maneuverAllowance}`;
     this.element.querySelector('[data-action="reverse"]').disabled =
       state.maneuverAllowanceUsed >= maneuverAllowance;
+    this.element.querySelector('[data-action="undo"]').disabled =
+      Array.isArray(state.undoHistory) ? state.undoHistory.length === 0 : !state.undo;
   }
 
   createElement() {
@@ -85,9 +87,8 @@ export class FlightHud {
           <button type="button" data-action="start">Start Fly</button>
           <button type="button" data-action="reverse" title="Provisional 180-degree maneuver">180°</button>
           <button type="button" data-action="hover">Hover</button>
-          <button type="button" data-action="land" title="GM-confirmed landing target">Land</button>
+          <button type="button" data-action="fall" title="Fall to the nearest lower surface">Fall</button>
           <button type="button" data-action="undo">Undo</button>
-          <button type="button" data-action="exit">Exit</button>
         </footer>
       </div>`;
     root.querySelectorAll('[data-action]').forEach(button => {
@@ -200,12 +201,12 @@ export class FlightHud {
     if (action === 'alt-up') this.controller.setTargetElevation(state.targetElevation + FLIGHT_POLICY.altitudeIncrement);
     if (action === 'reverse') this.controller.reverse();
     if (action === 'hover') this.controller.hover();
-    if (action === 'land') this.controller.setTargetElevation(getGroundAltitude(state.elevation));
     if (action === 'undo') this.controller.undo();
-    if (action === 'exit') {
-      state.active = false;
-      this.controller.persist();
-      this.controller.refresh();
+    if (action === 'fall') {
+      this.controller.fall().catch(error => {
+        console.error('PF2e Flight Control: unable to complete the fall.', error);
+        globalThis.ui?.notifications?.error?.('Unable to complete the fall.');
+      });
     }
     this.render();
   }
@@ -215,13 +216,4 @@ export class FlightHud {
     this.element?.remove();
     this.element = null;
   }
-}
-
-function getGroundAltitude(currentElevation) {
-  const result = window.prompt(
-    'Enter a GM-confirmed ground elevation in feet; current elevation is ' + currentElevation
-  );
-  if (result === null || result.trim() === '') return currentElevation;
-  const value = Number(result);
-  return Number.isFinite(value) ? value : currentElevation;
 }
