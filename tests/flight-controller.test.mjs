@@ -220,10 +220,47 @@ test('flight fan stops at blocking walls and does not simulate beyond them', () 
   assert.equal(renderedFan, fan);
 });
 
-test('fall moves to the nearest surface and applies PF2e fall damage', async () => {
+test('refresh synchronizes current altitude after a manual token elevation change', () => {
+  const document = { elevation: 25 };
+  const controller = new FlightController({
+    token: { document },
+    state: {
+      active: false,
+      elevation: 10,
+      targetElevation: 10
+    },
+    overlay: { clear() {} }
+  });
+
+  controller.refresh();
+  assert.equal(controller.state.elevation, 25);
+  assert.equal(controller.state.targetElevation, 25);
+
+  document.elevation = 30;
+  controller.state.targetElevation = 20;
+  controller.refresh();
+  assert.equal(controller.state.elevation, 30);
+  assert.equal(controller.state.targetElevation, 20);
+});
+
+test('fall moves to the selected surface and applies PF2e fall damage', async () => {
   globalThis.game = {
     user: { isGM: true },
-    modules: new Map()
+    modules: new Map(),
+    pf2e: {
+      actions: {
+        get: slug => {
+          assert.equal(slug, 'arrest-a-fall');
+          return {
+            use: async options => {
+              assert.equal(options.statistic, 'reflex');
+              assert.equal(options.event, fallEvent);
+              return [{ outcome: 'failure' }];
+            }
+          };
+        }
+      }
+    }
   };
   globalThis.CONST = {
     GRID_TYPES: { SQUARE: 1 },
@@ -237,20 +274,32 @@ test('fall moves to the nearest surface and applies PF2e fall damage', async () 
     ]
   };
   globalThis.canvas = { scene, grid: { type: 1 } };
+  globalThis.Dialog = {
+    wait: async () => ({ surfaceElevation: 10, arrestStatistic: 'reflex' })
+  };
   const warnings = [];
   globalThis.ui = { notifications: { warn: message => warnings.push(message) } };
   const messages = [];
   class DamageRoll {
-    constructor(formula) { this.formula = formula; }
+    constructor(formula) {
+      this.formula = formula;
+      this.total = 2;
+    }
     async evaluate() { return this; }
     async toMessage(message) { messages.push({ formula: this.formula, message }); }
   }
   globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
   globalThis.ChatMessage = { getSpeaker: () => ({ alias: 'Flying actor' }) };
   let appliedDamage = null;
+  const conditions = [];
   const actor = {
     items: [],
-    applyDamage: async data => { appliedDamage = data; }
+    system: { attributes: { hp: { value: 20 } } },
+    applyDamage: async data => {
+      appliedDamage = data;
+      actor.system.attributes.hp.value -= data.damage.total;
+    },
+    toggleCondition: async (slug, options) => conditions.push({ slug, options })
   };
   const document = {
     parent: scene,
@@ -280,7 +329,8 @@ test('fall moves to the nearest surface and applies PF2e fall damage', async () 
     overlay: { clear() {}, render() {} }
   });
 
-  assert.equal(await controller.fall(), true);
+  const fallEvent = { type: 'click' };
+  assert.equal(await controller.fall(fallEvent), true);
   assert.equal(document.elevation, 10);
   assert.equal(document.x, 100);
   assert.equal(document.y, 200);
@@ -293,7 +343,143 @@ test('fall moves to the nearest surface and applies PF2e fall damage', async () 
   assert.equal(messages[0].message.flags.pf2e.suppressDamageButtons, true);
   assert.equal(appliedDamage.damage.formula, '2[bludgeoning]');
   assert.equal(appliedDamage.rollOptions.has('fall-damage'), true);
+  assert.deepEqual(conditions, [{ slug: 'prone', options: { active: true } }]);
   assert.deepEqual(warnings, []);
+});
+
+test('fall can target a lower level and a successful Arrest a Fall check prevents damage', async () => {
+  globalThis.game = {
+    user: { isGM: true },
+    modules: new Map(),
+    pf2e: {
+      actions: {
+        get: slug => {
+          assert.equal(slug, 'arrest-a-fall');
+          return {
+            use: async options => {
+              assert.equal(options.statistic, 'acrobatics');
+              assert.equal(options.actors[0], actor);
+              return [{ outcome: 'success' }];
+            }
+          };
+        }
+      }
+    }
+  };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  const scene = {
+    grid: { units: 'ft', distance: 5 },
+    levels: [
+      { name: 'Ground', elevation: { bottom: 0, top: 10 } },
+      { name: 'First floor', elevation: { bottom: 10, top: 20 } },
+      { name: 'Roof', elevation: { bottom: 20, top: 30 } }
+    ]
+  };
+  globalThis.canvas = { scene, grid: { type: 1 } };
+  globalThis.Dialog = {
+    wait: async () => ({ surfaceElevation: 0, arrestStatistic: 'acrobatics' })
+  };
+  globalThis.ui = { notifications: { warn() {} } };
+  class DamageRoll {
+    constructor(formula) { this.formula = formula; }
+    async evaluate() { return this; }
+    async toMessage() {}
+  }
+  globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
+  globalThis.ChatMessage = { getSpeaker: () => ({ alias: 'Flying actor' }) };
+  const actor = {
+    items: [],
+    system: { attributes: { hp: { value: 20 } } },
+    applyDamage: async () => assert.fail('successful Arrest a Fall must prevent damage'),
+    toggleCondition: async () => assert.fail('no damage means the actor stays standing')
+  };
+  const document = {
+    parent: scene,
+    elevation: 25,
+    x: 100,
+    y: 200,
+    update: async changes => Object.assign(document, changes),
+    setFlag: async () => {}
+  };
+  const controller = new FlightController({
+    token: { actor, document },
+    state: {
+      active: true,
+      selectedSpeed: 30,
+      remainingMovement: 10,
+      spentThisFly: 20,
+      elevation: 25,
+      targetElevation: 25,
+      heading: 2,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  assert.equal(await controller.fall(), true);
+  assert.equal(document.elevation, 0);
+  assert.equal(document.x, 100);
+  assert.equal(document.y, 200);
+});
+
+test('fall does not apply prone when PF2e prevents all rolled damage', async () => {
+  globalThis.game = { user: { isGM: true }, modules: new Map() };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  const scene = {
+    grid: { units: 'ft', distance: 5 },
+    levels: [{ elevation: { bottom: 0, top: 10 } }]
+  };
+  globalThis.canvas = { scene, grid: { type: 1 } };
+  globalThis.Dialog = {
+    wait: async () => ({ surfaceElevation: 0, arrestStatistic: '' })
+  };
+  globalThis.ui = { notifications: { warn() {} } };
+  class DamageRoll {
+    constructor(formula) {
+      this.formula = formula;
+      this.total = 5;
+    }
+    async evaluate() { return this; }
+    async toMessage() {}
+  }
+  globalThis.CONFIG = { Dice: { rolls: [DamageRoll] } };
+  globalThis.ChatMessage = { getSpeaker: () => ({ alias: 'Immune actor' }) };
+  const actor = {
+    items: [],
+    system: { attributes: { hp: { value: 20 } } },
+    applyDamage: async () => {},
+    toggleCondition: async () => assert.fail('an immune actor takes no damage and stays standing')
+  };
+  const document = {
+    parent: scene,
+    elevation: 15,
+    update: async changes => Object.assign(document, changes),
+    setFlag: async () => {}
+  };
+  const controller = new FlightController({
+    token: { actor, document },
+    state: {
+      active: true,
+      selectedSpeed: 30,
+      remainingMovement: 10,
+      spentThisFly: 20,
+      elevation: 15,
+      targetElevation: 15,
+      heading: 2,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  assert.equal(await controller.fall(), true);
 });
 
 test('fall does not move when no lower surface is defined', async () => {
@@ -307,6 +493,7 @@ test('fall does not move when no lower surface is defined', async () => {
     levels: [{ elevation: { bottom: 0, top: 10 } }]
   };
   globalThis.canvas = { scene, grid: { type: 1 } };
+  globalThis.Dialog = { wait: async () => null };
   const warnings = [];
   globalThis.ui = { notifications: { warn: message => warnings.push(message) } };
   const document = {

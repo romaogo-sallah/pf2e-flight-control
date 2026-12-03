@@ -2,18 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   calculateFallDamage,
+  getFallSurfaceOptions,
   getFirstFallSurfaceElevation
 } from '../scripts/foundry/fall-rules.mjs';
 
-test('finds the closest lower surface zone, with ground zero for scenes without levels', () => {
+test('lists lower surface zones from nearest to farthest and supports ground without levels', () => {
   const scene = {
     levels: [
-      { elevation: { bottom: 0, top: 10 } },
-      { elevation: { bottom: 10, top: 20 } },
-      { elevation: { bottom: 30, top: 40 } }
+      { name: 'Ground', elevation: { bottom: 0, top: 10 } },
+      { name: 'First floor', elevation: { bottom: 10, top: 20 } },
+      { name: 'Upper floor', elevation: { bottom: 30, top: 40 } }
     ]
   };
 
+  assert.deepEqual(getFallSurfaceOptions(scene, 35), [
+    { elevation: 30, label: 'Upper floor (30 ft)' },
+    { elevation: 10, label: 'First floor (10 ft)' },
+    { elevation: 0, label: 'Ground (0 ft)' }
+  ]);
+  assert.deepEqual(getFallSurfaceOptions(scene, 10), [
+    { elevation: 0, label: 'Ground (0 ft)' }
+  ]);
+  assert.deepEqual(getFallSurfaceOptions({}, 0), []);
+  assert.deepEqual(getFallSurfaceOptions({}, 35), [
+    { elevation: 0, label: 'Ground (0 ft)' }
+  ]);
   assert.equal(getFirstFallSurfaceElevation(scene, 35), 30);
   assert.equal(getFirstFallSurfaceElevation(scene, 10), 0);
   assert.equal(getFirstFallSurfaceElevation(scene, 0), null);

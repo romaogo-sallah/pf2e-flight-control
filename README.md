@@ -21,7 +21,8 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Hover a reachable arrow to inspect the route, cost, elevation, final heading and remaining budget.
 - Left-click an arrow to move along the previewed route.
 - Choose the flight course in the panel before starting a new budget; the token artwork is not rotated.
-- Reverse 180 degrees, hover, land and undo are presented as separate controls.
+- Reverse 180 degrees, hover, fall and undo are presented as separate controls.
+- Fall lets you select any lower Level surface, then offers Acrobatics or Reflex for the PF2e Arrest a Fall check.
 
 ## Verified compatibility
 
@@ -49,6 +50,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.16 requires Fly to be the token's current movement mode and reacts when that selection changes.
 - Version 0.1.17 checks each simulated flight step against Foundry walls and stops routes at blocked edges.
 - Version 0.1.18 replaces Land and Exit with Fall, which moves to the nearest lower surface and applies PF2e fall damage.
+- Version 0.1.19 syncs current altitude with manual token elevation changes, allows selecting a lower landing Level, prompts for Arrest a Fall, and applies prone when fall damage reduces the actor's durability.
 
 ## GALC compatibility
 
@@ -66,11 +68,11 @@ These defaults are not claims of PF2e RAW and require owner review:
 | Reverse 180 | Costs one Maneuver in Flight allowance; simple Master DC 30 override |
 | Manual course change | Free before movement or after Hover; mid-Fly changes up to 90° cost one Maneuver in Flight allowance and reset turn-distance accumulation |
 | Hover | Zero-movement Fly action; ends active budget; does not consume maneuver allowance |
-| Falling | Moves to the nearest lower scene Level surface; scenes without Levels use elevation 0 as ground |
+| Falling | Offers lower scene Level surfaces from nearest to farthest; scenes without Levels use elevation 0 as ground |
 | Undo | Restores the token's prior position and local flight state; keeps up to five committed routes |
 | Elevation | 5-foot increments toward the target before horizontal continuation |
 
-Fall distance reductions from Cat Fall, equipped Daredevil Boots and gliding membranes are applied before halving and rounding down; independent reductions stack, while Daredevil Boots improve Cat Fall's proficiency benefit. PF2e's native damage application handles fall-damage immunities, resistances and weaknesses. The module does not automate falling reactions, airborne maintenance or native action-tracking.
+Fall distance reductions from Cat Fall, equipped Daredevil Boots and gliding membranes are applied before halving and rounding down; independent reductions stack, while Daredevil Boots improve Cat Fall's proficiency benefit. PF2e's native Arrest a Fall action rolls Acrobatics or Reflex against the usual DC 15; success prevents fall damage. PF2e's native damage application handles fall-damage immunities, resistances and weaknesses. Falling damage that reduces HP, stamina or temporary HP also applies prone. The module does not automate airborne maintenance or native action-tracking.
 
 ## API
 

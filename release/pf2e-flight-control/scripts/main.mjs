@@ -110,7 +110,6 @@ function syncSelectedToken() {
     controller.hud = hud;
   }
   controller.overlay?.setDirectionMarkerVisible(hud.isOpen);
-  hud.render();
   const position = getTokenGridPosition(token);
   if (position) {
     lastRenderedPositions.set(
@@ -119,6 +118,7 @@ function syncSelectedToken() {
     );
   }
   controller.refresh();
+  hud.render();
 }
 
 function scheduleSelectedTokenRefresh(documentId) {

@@ -3,15 +3,29 @@ function getItemSlug(item) {
   return String(value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
-export function getFirstFallSurfaceElevation(scene, currentElevation) {
-  if (!Number.isFinite(currentElevation)) return null;
+export function getFallSurfaceOptions(scene, currentElevation) {
+  if (!Number.isFinite(currentElevation)) return [];
   const levels = Array.from(scene?.levels ?? []);
-  if (levels.length === 0) return currentElevation > 0 ? 0 : null;
+  if (levels.length === 0) {
+    return currentElevation > 0 ? [{ elevation: 0, label: 'Ground (0 ft)' }] : [];
+  }
 
-  const surfaces = levels
-    .map(level => level.elevation?.bottom)
-    .filter(elevation => Number.isFinite(elevation) && elevation < currentElevation);
-  return surfaces.length > 0 ? Math.max(...surfaces) : null;
+  const surfaces = new Map();
+  for (const level of levels) {
+    const elevation = level.elevation?.bottom;
+    if (!Number.isFinite(elevation) || elevation >= currentElevation || surfaces.has(elevation)) {
+      continue;
+    }
+    const name = typeof level.name === 'string' && level.name.trim()
+      ? level.name.trim()
+      : `Level at ${elevation} ft`;
+    surfaces.set(elevation, { elevation, label: `${name} (${elevation} ft)` });
+  }
+  return Array.from(surfaces.values()).sort((a, b) => b.elevation - a.elevation);
+}
+
+export function getFirstFallSurfaceElevation(scene, currentElevation) {
+  return getFallSurfaceOptions(scene, currentElevation)[0]?.elevation ?? null;
 }
 
 export function calculateFallDamage(actor, fallDistance) {

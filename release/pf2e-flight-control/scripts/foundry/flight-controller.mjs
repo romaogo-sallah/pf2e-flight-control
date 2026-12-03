@@ -11,10 +11,71 @@ import {
 } from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
 import { getGalcLevelChangeTarget, waitForGalcLevelChange } from './galc-compat.mjs';
-import { calculateFallDamage, getFirstFallSurfaceElevation } from './fall-rules.mjs';
+import { calculateFallDamage, getFallSurfaceOptions } from './fall-rules.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 
 const MAX_UNDO_HISTORY = 5;
+
+function escapeHtml(value) {
+  return value.replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+async function promptFallPlan(surfaces) {
+  if (typeof globalThis.Dialog?.wait !== 'function') {
+    throw new Error('The Foundry dialog API is unavailable; the fall was not started.');
+  }
+  const surfaceOptions = surfaces.map((surface, index) =>
+    `<option value="${surface.elevation}"${index === 0 ? ' selected' : ''}>${escapeHtml(surface.label)}</option>`
+  ).join('');
+  const result = await globalThis.Dialog.wait({
+    title: 'Fall',
+    content: `<form>
+      <div class="form-group">
+        <label for="fc-fall-surface">Landing surface</label>
+        <select id="fc-fall-surface" name="surfaceElevation">${surfaceOptions}</select>
+      </div>
+      <div class="form-group">
+        <label for="fc-arrest-check">Arrest a Fall</label>
+        <select id="fc-arrest-check" name="arrestStatistic">
+          <option value="acrobatics" selected>Attempt Acrobatics (DC 15)</option>
+          <option value="reflex">Attempt Reflex (DC 15)</option>
+          <option value="">Do not attempt</option>
+        </select>
+      </div>
+    </form>`,
+    buttons: {
+      fall: {
+        label: 'Fall',
+        callback: html => {
+          const value = selector =>
+            html?.querySelector?.(selector)?.value ?? html?.find?.(selector)?.val();
+          return {
+            surfaceElevation: Number(value('[name="surfaceElevation"]')),
+            arrestStatistic: value('[name="arrestStatistic"]') ?? ''
+          };
+        }
+      },
+      cancel: { label: 'Cancel', callback: () => null }
+    },
+    default: 'fall',
+    rejectClose: false
+  });
+  return result ?? null;
+}
+
+function getRemainingDurability(actor) {
+  const hp = actor?.attributes?.hp ??
+    actor?.system?.attributes?.hp ??
+    actor?.hitPoints;
+  const values = [hp?.value, hp?.temp, hp?.sp?.value].filter(Number.isFinite);
+  return values.length > 0 ? values.reduce((total, value) => total + value, 0) : null;
+}
 
 function getUndoHistory(state) {
   if (Array.isArray(state.undoHistory)) {
@@ -32,6 +93,15 @@ export class FlightController {
   }
 
   refresh() {
+    const currentElevation = getTokenElevation(this.token);
+    if (currentElevation !== this.state.elevation) {
+      const targetFollowsCurrent = this.state.targetElevation === this.state.elevation;
+      this.state = {
+        ...this.state,
+        elevation: currentElevation,
+        targetElevation: targetFollowsCurrent ? currentElevation : this.state.targetElevation
+      };
+    }
     if (!this.state.active || !this.token) {
       this.overlay?.clear();
       return null;
@@ -138,38 +208,62 @@ export class FlightController {
     this.persist();
   }
 
-  async fall() {
+  async fall(event) {
     if (this.submitting || !canControlToken(this.token)) return false;
-    if (!getGridDistanceFeet()) {
-      ui.notifications.warn('Falling requires a square grid measured in feet.');
-      return false;
-    }
-    const document = this.token.document;
-    const currentElevation = getTokenElevation(this.token);
-    const surfaceElevation = getFirstFallSurfaceElevation(
-      document.parent ?? canvas?.scene,
-      currentElevation
-    );
-    if (surfaceElevation === null) {
-      ui.notifications.warn('No lower surface zone is defined below this token.');
-      return false;
-    }
-
-    const result = calculateFallDamage(
-      this.token.actor,
-      currentElevation - surfaceElevation
-    );
-    const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find(roll => roll.name === 'DamageRoll');
-    if (result.damage > 0 &&
-        (typeof DamageRoll !== 'function' ||
-         typeof this.token.actor.applyDamage !== 'function' ||
-         typeof globalThis.ChatMessage?.getSpeaker !== 'function')) {
-      throw new Error('PF2e damage automation is unavailable; the fall was not started.');
-    }
-
     this.submitting = true;
     try {
-      const damageRoll = result.damage > 0
+      if (!getGridDistanceFeet()) {
+        ui.notifications.warn('Falling requires a square grid measured in feet.');
+        return false;
+      }
+      const document = this.token.document;
+      const currentElevation = getTokenElevation(this.token);
+      const surfaces = getFallSurfaceOptions(
+        document.parent ?? canvas?.scene,
+        currentElevation
+      );
+      if (surfaces.length === 0) {
+        ui.notifications.warn('No lower surface zone is defined below this token.');
+        return false;
+      }
+      const plan = await promptFallPlan(surfaces);
+      if (!plan) return false;
+      const surfaceElevation = surfaces.find(surface =>
+        surface.elevation === plan.surfaceElevation)?.elevation;
+      if (!Number.isFinite(surfaceElevation)) {
+        throw new Error('The selected fall surface is invalid; the fall was not started.');
+      }
+      if (!['', 'acrobatics', 'reflex'].includes(plan.arrestStatistic)) {
+        throw new Error('The selected Arrest a Fall check is invalid; the fall was not started.');
+      }
+
+      const actor = this.token.actor;
+      const result = calculateFallDamage(actor, currentElevation - surfaceElevation);
+      const DamageRoll = globalThis.CONFIG?.Dice?.rolls?.find(roll => roll.name === 'DamageRoll');
+      if (result.damage > 0 &&
+          (typeof DamageRoll !== 'function' ||
+           typeof actor.applyDamage !== 'function' ||
+           typeof globalThis.ChatMessage?.getSpeaker !== 'function' ||
+           typeof actor.toggleCondition !== 'function')) {
+        throw new Error('PF2e damage or condition automation is unavailable; the fall was not started.');
+      }
+
+      let arrested = false;
+      if (plan.arrestStatistic) {
+        const arrestAction = globalThis.game?.pf2e?.actions?.get?.('arrest-a-fall');
+        if (typeof arrestAction?.use !== 'function') {
+          throw new Error('PF2e Arrest a Fall automation is unavailable; the fall was not started.');
+        }
+        const checks = await arrestAction.use({
+          actors: [actor],
+          event,
+          statistic: plan.arrestStatistic
+        });
+        arrested = checks.some(check =>
+          check.outcome === 'success' || check.outcome === 'criticalSuccess');
+      }
+
+      const damageRoll = !arrested && result.damage > 0
         ? await new DamageRoll(`${result.damage}[bludgeoning]`).evaluate()
         : null;
       const targetLevel = getGalcLevelChangeTarget(document, surfaceElevation);
@@ -191,8 +285,9 @@ export class FlightController {
       this.overlay?.clear();
 
       if (damageRoll) {
+        const durabilityBefore = getRemainingDurability(actor);
         const speaker = globalThis.ChatMessage.getSpeaker({
-          actor: this.token.actor,
+          actor,
           token: this.token
         });
         await damageRoll.toMessage({
@@ -200,11 +295,16 @@ export class FlightController {
           flavor: `Falling damage (${result.adjustedDistance} ft after fall reductions)`,
           flags: { pf2e: { suppressDamageButtons: true } }
         });
-        await this.token.actor.applyDamage({
+        await actor.applyDamage({
           damage: damageRoll,
           token: this.token,
           rollOptions: new Set(['fall-damage'])
         });
+        const durabilityAfter = getRemainingDurability(actor);
+        if (durabilityBefore !== null && durabilityAfter !== null &&
+            durabilityAfter < durabilityBefore) {
+          await actor.toggleCondition('prone', { active: true });
+        }
       }
 
       if (!galcChanged) {

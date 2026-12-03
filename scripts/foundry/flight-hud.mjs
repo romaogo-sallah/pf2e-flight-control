@@ -92,7 +92,8 @@ export class FlightHud {
         </footer>
       </div>`;
     root.querySelectorAll('[data-action]').forEach(button => {
-      button.addEventListener('click', event => this.onAction(event.currentTarget.dataset.action));
+      button.addEventListener('click', event =>
+        this.onAction(event.currentTarget.dataset.action, event));
     });
     root.querySelector('.fc-minimize').addEventListener('click', () => this.toggleMinimized());
     root.querySelector('.fc-close').addEventListener('click', () => this.close());
@@ -192,7 +193,7 @@ export class FlightHud {
     }
   }
 
-  onAction(action) {
+  onAction(action, event) {
     const state = this.controller.state;
     if (action === 'start') this.controller.startNewFly();
     if (action === 'speed-down') this.controller.setSpeed(state.selectedSpeed - FLIGHT_POLICY.speedIncrement);
@@ -203,7 +204,7 @@ export class FlightHud {
     if (action === 'hover') this.controller.hover();
     if (action === 'undo') this.controller.undo();
     if (action === 'fall') {
-      this.controller.fall().catch(error => {
+      this.controller.fall(event).catch(error => {
         console.error('PF2e Flight Control: unable to complete the fall.', error);
         globalThis.ui?.notifications?.error?.('Unable to complete the fall.');
       });
