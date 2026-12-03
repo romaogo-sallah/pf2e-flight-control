@@ -261,7 +261,7 @@ test('flight fan changes when its target altitude crosses a wall height range', 
       width: 1,
       height: 1
     },
-    checkCollision: () => false
+    checkCollision: () => assert.fail('flight fan should use altitude-aware scene walls')
   };
   const controller = new FlightController({
     token,

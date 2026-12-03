@@ -146,6 +146,14 @@ function isCollisionSegmentBlocked(token, scene, walls, levels, from, to) {
       levelsApi.testCollision(origin, destination, 'move', { source: token })) {
     return true;
   }
+  if (walls.length > 0) {
+    return isSceneWallBlockingMovement(
+      walls,
+      levels,
+      { ...origin, elevation: from.elevation },
+      { ...destination, elevation: to.elevation }
+    );
+  }
   if (typeof token?.checkCollision === 'function' && token.checkCollision(
       { x: destination.x, y: destination.y, elevation: to.elevation },
       {
@@ -154,12 +162,7 @@ function isCollisionSegmentBlocked(token, scene, walls, levels, from, to) {
         mode: 'any'
       }
     )) return true;
-  return isSceneWallBlockingMovement(
-    walls,
-    levels,
-    { ...origin, elevation: from.elevation },
-    { ...destination, elevation: to.elevation }
-  );
+  return false;
 }
 
 export function isTokenMovementBlocked(token, from, to, targetElevation = to.elevation) {

@@ -111,7 +111,7 @@ test('checks walls on other Levels using their actual vertical ranges', () => {
   };
   const token = {
     document: { parent: scene },
-    checkCollision: () => false
+    checkCollision: () => assert.fail('2D collision would incorrectly block this altitude')
   };
 
   assert.equal(isTokenMovementBlocked(
@@ -146,7 +146,7 @@ test('checks horizontal fan squares at the target altitude', () => {
   };
   const token = {
     document: { parent: scene },
-    checkCollision: () => false
+    checkCollision: () => assert.fail('2D collision would incorrectly block this altitude')
   };
 
   assert.equal(isTokenMovementBlocked(
@@ -184,7 +184,7 @@ test('uses wall-height ranges when checking walls across Levels', () => {
   };
   const token = {
     document: { parent: scene },
-    checkCollision: () => false
+    checkCollision: () => assert.fail('2D collision would incorrectly block this altitude')
   };
 
   assert.equal(isTokenMovementBlocked(
