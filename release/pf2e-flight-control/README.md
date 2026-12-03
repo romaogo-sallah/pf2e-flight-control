@@ -44,6 +44,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.12 makes the blue heading marker pass clicks through to the token and hides it while the Flight Control panel is closed.
 - Version 0.1.13 makes Undo restore the token's position and elevation before the last committed move.
 - Version 0.1.14 retains up to five committed moves in the Undo history.
+- Version 0.1.15 only enables Flight Control for tokens with a calculated fly speed.
 
 ## GALC compatibility
 

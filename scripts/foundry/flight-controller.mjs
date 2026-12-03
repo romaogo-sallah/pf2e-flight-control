@@ -31,6 +31,11 @@ export class FlightController {
       this.overlay?.clear();
       return null;
     }
+    if (getActorMaxFlySpeed(this.token.actor) <= 0) {
+      this.state = { ...this.state, active: false };
+      this.overlay?.clear();
+      return null;
+    }
     const fan = generateFoundryFan(this.token, this.state, step =>
       canvas?.grid?.isAdjacent?.(
         { i: step.from.y, j: step.from.x },
@@ -90,6 +95,11 @@ export class FlightController {
   startNewFly() {
     if (!canControlToken(this.token)) return null;
     const max = getActorMaxFlySpeed(this.token.actor);
+    if (max <= 0) {
+      this.state = { ...this.state, active: false };
+      this.overlay?.clear();
+      return null;
+    }
     this.state = startFlyBudget(this.state, max);
     return this.refresh();
   }

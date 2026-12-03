@@ -78,6 +78,48 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
   assert.equal(adjacentNorthStep, true);
 });
 
+test('does not start or render flight controls for a token without fly speed', () => {
+  globalThis.game = { user: { isGM: true } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  globalThis.canvas = {
+    scene: { grid: { units: 'ft', distance: 5 } },
+    grid: { type: 1, size: 100 }
+  };
+  const token = {
+    actor: { system: { movement: { speeds: { land: { value: 30 } } } } },
+    document: { elevation: 0 }
+  };
+  let cleared = 0;
+  let rendered = 0;
+  const controller = new FlightController({
+    token,
+    state: {
+      active: true,
+      selectedSpeed: 30,
+      remainingMovement: 30,
+      spentThisFly: 0,
+      heading: 2,
+      elevation: 0,
+      targetElevation: 0,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: {
+      clear() { cleared++; },
+      render() { rendered++; }
+    }
+  });
+
+  assert.equal(controller.startNewFly(), null);
+  assert.equal(controller.state.active, false);
+  assert.equal(controller.refresh(), null);
+  assert.equal(cleared, 2);
+  assert.equal(rendered, 0);
+});
+
 test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees', () => {
   globalThis.game = { user: { isGM: false } };
   globalThis.CONST = {
@@ -89,7 +131,10 @@ test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees',
     grid: { type: 1, size: 100, getOffset: () => ({ i: 0, j: 0 }) }
   };
   const token = {
-    actor: { testUserPermission: () => true },
+    actor: {
+      testUserPermission: () => true,
+      system: { movement: { speeds: { fly: { value: 60 } } } }
+    },
     center: { x: 50, y: 50 },
     document: {
       elevation: 0,
@@ -139,7 +184,10 @@ test('a 180-degree maneuver preserves movement and keeps the flight fan active',
     grid: { type: 1, size: 100, getOffset: () => ({ i: 0, j: 0 }) }
   };
   const token = {
-    actor: { testUserPermission: () => true },
+    actor: {
+      testUserPermission: () => true,
+      system: { movement: { speeds: { fly: { value: 60 } } } }
+    },
     center: { x: 50, y: 50 },
     document: {
       elevation: 0,
@@ -213,7 +261,7 @@ test('undo restores the last five token positions and flight states', async () =
   };
   const controller = new FlightController({
     token: {
-      actor: {},
+      actor: { system: { movement: { speeds: { fly: { value: 30 } } } } },
       center: { x: 150, y: 250 },
       document
     },

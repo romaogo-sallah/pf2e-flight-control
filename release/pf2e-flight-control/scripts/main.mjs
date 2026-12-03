@@ -25,6 +25,10 @@ function openSelectedFlightControl() {
     ui.notifications.warn('Control a token to open Flight Control.');
     return;
   }
+  if (getActorMaxFlySpeed(token.actor) <= 0) {
+    ui.notifications.warn('Flight Control requires a token with a fly speed.');
+    return;
+  }
   if (!flightControls.get(token.document.uuid)?.hud) syncSelectedToken();
   flightControls.get(token.document.uuid)?.hud?.open();
 }
@@ -64,6 +68,16 @@ function syncSelectedToken() {
   }
   if (!token?.actor) return;
   const maxFlySpeed = getActorMaxFlySpeed(token.actor);
+  if (maxFlySpeed <= 0) {
+    const controller = flightControls.get(token.document.uuid);
+    if (controller) {
+      controller.token = token;
+      controller.overlay = selectedOverlay;
+      controller.state = { ...controller.state, active: false };
+      controller.overlay.clear();
+    }
+    return;
+  }
   const state = createFlightState(token, maxFlySpeed);
   state.maneuverAllowance = getManeuverAllowance(token.actor);
   if (!state.maneuverAllowanceUsed) state.maneuverAllowanceUsed = 0;
