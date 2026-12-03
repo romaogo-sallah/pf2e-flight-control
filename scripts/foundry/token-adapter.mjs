@@ -63,6 +63,15 @@ export function getActorMaxFlySpeed(actor) {
   return getMaxFlySpeed(actor);
 }
 
+export function getTokenMovementAction(token) {
+  const document = token?.document;
+  return document?.movementAction ?? document?._inferMovementAction?.() ?? null;
+}
+
+export function isFlyMovementSelected(token) {
+  return getTokenMovementAction(token) === 'fly';
+}
+
 export function generateFoundryFan(token, state, validateStep) {
   const position = getTokenGridPosition(token);
   const gridDistance = getGridDistanceFeet();

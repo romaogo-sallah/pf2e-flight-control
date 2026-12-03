@@ -2,10 +2,11 @@ import {
   generateFoundryFan,
   canControlToken,
   getCellCenterPoint,
+  getActorMaxFlySpeed,
+  isFlyMovementSelected,
   getTokenPixelCenter
 } from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
-import { getActorMaxFlySpeed } from './token-adapter.mjs';
 import { getGalcLevelChangeTarget, waitForGalcLevelChange } from './galc-compat.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 
@@ -31,7 +32,7 @@ export class FlightController {
       this.overlay?.clear();
       return null;
     }
-    if (getActorMaxFlySpeed(this.token.actor) <= 0) {
+    if (getActorMaxFlySpeed(this.token.actor) <= 0 || !isFlyMovementSelected(this.token)) {
       this.state = { ...this.state, active: false };
       this.overlay?.clear();
       return null;
@@ -95,7 +96,7 @@ export class FlightController {
   startNewFly() {
     if (!canControlToken(this.token)) return null;
     const max = getActorMaxFlySpeed(this.token.actor);
-    if (max <= 0) {
+    if (max <= 0 || !isFlyMovementSelected(this.token)) {
       this.state = { ...this.state, active: false };
       this.overlay?.clear();
       return null;

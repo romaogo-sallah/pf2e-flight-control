@@ -15,6 +15,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 ## Controls
 
 - Start and exit a Fly movement budget without spending an action automatically.
+- Flight controls are available only when the token has a fly speed and its current movement mode is Fly.
 - Drag the title bar to move the panel; its position is saved per client and restored after restarting Foundry. Minimize or close it and reopen it from Token Controls.
 - Change selected speed and target altitude in 5-foot increments.
 - Hover a reachable arrow to inspect the route, cost, elevation, final heading and remaining budget.
@@ -45,6 +46,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.13 makes Undo restore the token's position and elevation before the last committed move.
 - Version 0.1.14 retains up to five committed moves in the Undo history.
 - Version 0.1.15 only enables Flight Control for tokens with a calculated fly speed.
+- Version 0.1.16 requires Fly to be the token's current movement mode and reacts when that selection changes.
 
 ## GALC compatibility
 

@@ -7,7 +7,8 @@ import {
   getActorMaxFlySpeed,
   getTokenElevation,
   getTokenGridPosition,
-  getTokenPixelCenter
+  getTokenPixelCenter,
+  isFlyMovementSelected
 } from './foundry/token-adapter.mjs';
 
 const flightControls = new Map();
@@ -25,8 +26,13 @@ function openSelectedFlightControl() {
     ui.notifications.warn('Control a token to open Flight Control.');
     return;
   }
-  if (getActorMaxFlySpeed(token.actor) <= 0) {
+  const maxFlySpeed = getActorMaxFlySpeed(token.actor);
+  if (maxFlySpeed <= 0) {
     ui.notifications.warn('Flight Control requires a token with a fly speed.');
+    return;
+  }
+  if (!isFlyMovementSelected(token)) {
+    ui.notifications.warn('Select Fly as the token movement mode to use Flight Control.');
     return;
   }
   if (!flightControls.get(token.document.uuid)?.hud) syncSelectedToken();
@@ -68,7 +74,7 @@ function syncSelectedToken() {
   }
   if (!token?.actor) return;
   const maxFlySpeed = getActorMaxFlySpeed(token.actor);
-  if (maxFlySpeed <= 0) {
+  if (maxFlySpeed <= 0 || !isFlyMovementSelected(token)) {
     const controller = flightControls.get(token.document.uuid);
     if (controller) {
       controller.token = token;
@@ -166,7 +172,12 @@ Hooks.once('init', () => {
 
 Hooks.once('ready', () => {
   Hooks.on('controlToken', () => syncSelectedToken());
-  Hooks.on('updateToken', (document) => {
+  Hooks.on('updateToken', (document, changes) => {
+    const movementModeChanged = Object.prototype.hasOwnProperty.call(changes ?? {}, 'movementAction');
+    const tokenIsControlled = canvas?.tokens?.controlled?.some(
+      controlled => controlled.document.id === document.id
+    );
+    if (movementModeChanged && tokenIsControlled) syncSelectedToken();
     scheduleSelectedTokenRefresh(document.id);
   });
   Hooks.on('refreshToken', token => {

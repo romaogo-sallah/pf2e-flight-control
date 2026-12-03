@@ -32,6 +32,7 @@ test('starts and renders a fan for a player-owned Foundry token', () => {
     center: { x: 50, y: 50 },
     document: {
       elevation: 0,
+      movementAction: 'fly',
       x: 0,
       y: 0,
       width: 1,
@@ -90,7 +91,7 @@ test('does not start or render flight controls for a token without fly speed', (
   };
   const token = {
     actor: { system: { movement: { speeds: { land: { value: 30 } } } } },
-    document: { elevation: 0 }
+    document: { elevation: 0, movementAction: 'walk' }
   };
   let cleared = 0;
   let rendered = 0;
@@ -100,6 +101,48 @@ test('does not start or render flight controls for a token without fly speed', (
       active: true,
       selectedSpeed: 30,
       remainingMovement: 30,
+      spentThisFly: 0,
+      heading: 2,
+      elevation: 0,
+      targetElevation: 0,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: {
+      clear() { cleared++; },
+      render() { rendered++; }
+    }
+  });
+
+  assert.equal(controller.startNewFly(), null);
+  assert.equal(controller.state.active, false);
+  assert.equal(controller.refresh(), null);
+  assert.equal(cleared, 2);
+  assert.equal(rendered, 0);
+});
+
+test('does not start or render flight controls when a non-fly movement mode is selected', () => {
+  globalThis.game = { user: { isGM: true } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  globalThis.canvas = {
+    scene: { grid: { units: 'ft', distance: 5 } },
+    grid: { type: 1, size: 100 }
+  };
+  const token = {
+    actor: { system: { movement: { speeds: { fly: { value: 60 } } } } },
+    document: { elevation: 0, movementAction: 'walk' }
+  };
+  let cleared = 0;
+  let rendered = 0;
+  const controller = new FlightController({
+    token,
+    state: {
+      active: true,
+      selectedSpeed: 60,
+      remainingMovement: 60,
       spentThisFly: 0,
       heading: 2,
       elevation: 0,
@@ -138,6 +181,7 @@ test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees',
     center: { x: 50, y: 50 },
     document: {
       elevation: 0,
+      movementAction: 'fly',
       x: 0,
       y: 0,
       width: 1,
@@ -191,6 +235,7 @@ test('a 180-degree maneuver preserves movement and keeps the flight fan active',
     center: { x: 50, y: 50 },
     document: {
       elevation: 0,
+      movementAction: 'fly',
       x: 0,
       y: 0,
       width: 1,
@@ -249,6 +294,7 @@ test('undo restores the last five token positions and flight states', async () =
   const updates = [];
   const document = {
     elevation: 0,
+    movementAction: 'fly',
     x: 100,
     y: 200,
     width: 1,
