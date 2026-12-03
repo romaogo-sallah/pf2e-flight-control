@@ -90,12 +90,13 @@ export class FlightController {
     if (!canControlToken(this.token)) return false;
     this.state = {
       ...this.state,
-      active: false,
+      active: true,
+      stopped: false,
       heading: (this.state.heading + 4) % 8,
       distanceSinceTurn: 0,
       maneuverAllowanceUsed: this.state.maneuverAllowanceUsed + FLIGHT_POLICY.reverseManeuverCost
     };
-    this.overlay?.clear();
+    this.refresh();
     this.persist();
     return true;
   }

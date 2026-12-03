@@ -58,6 +58,29 @@ export class FlightOverlay {
     for (const cell of fan.cells) {
       const point = getCellCenterPoint(cell);
       if (!point) continue;
+      const hitZone = new PIXI.Container();
+      hitZone.position.set(point.x, point.y);
+      hitZone.hitArea = new PIXI.Rectangle(
+        -cellSize / 2,
+        -cellSize / 2,
+        cellSize,
+        cellSize
+      );
+      hitZone.eventMode = 'static';
+      hitZone.interactiveChildren = false;
+      hitZone.cursor = 'pointer';
+      hitZone.on('pointerover', event => this.showTooltip(cell, event));
+      hitZone.on('pointermove', event => this.positionTooltip(event));
+      hitZone.on('pointerout', () => this.hideTooltip());
+      hitZone.on('pointerdown', event => event?.stopPropagation?.());
+      hitZone.on('pointertap', event => {
+        event?.stopPropagation?.();
+        event?.preventDefault?.();
+        if (event?.button !== 0) return;
+        this.hideTooltip();
+        onSelect?.(cell);
+      });
+
       const style = new PIXI.TextStyle({
         fill: '#ffe080',
         fontFamily: 'Arial',
@@ -70,28 +93,17 @@ export class FlightOverlay {
       const relativeTurn = (cell.heading - fanHeading + 8) % 8;
       const text = new PIXI.Text('⇧', style);
       text.anchor.set(0.5);
-      text.position.set(point.x, point.y);
+      text.position.set(0, 0);
       text.rotation = arrowRotationForRelativeTurn(relativeTurn, fanHeading);
-      text.eventMode = 'static';
-      text.cursor = 'pointer';
-      text.on('pointerover', event => this.showTooltip(cell, event));
-      text.on('pointermove', event => this.positionTooltip(event));
-      text.on('pointerout', () => this.hideTooltip());
-      text.on('pointerdown', event => event?.stopPropagation?.());
-      text.on('pointertap', event => {
-        event?.stopPropagation?.();
-        event?.preventDefault?.();
-        if (event?.button !== 0) return;
-        this.hideTooltip();
-        onSelect?.(cell);
-      });
+      text.eventMode = 'none';
       if (cell.options.length > 1) {
         const dot = new PIXI.Graphics();
         dot.beginFill(0xf1c86b).drawCircle(0, 0, 3).endFill();
-        dot.position.set(point.x + canvas.grid.size * 0.28, point.y - canvas.grid.size * 0.28);
-        container.addChild(dot);
+        dot.position.set(cellSize * 0.28, -cellSize * 0.28);
+        hitZone.addChild(dot);
       }
-      container.addChild(text);
+      hitZone.addChild(text);
+      container.addChild(hitZone);
     }
     if (this.directionMarker) {
       container.setChildIndex(this.directionMarker, container.children.length - 1);

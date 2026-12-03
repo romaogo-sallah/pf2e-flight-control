@@ -43,6 +43,12 @@ class FakeContainer extends FakeDisplayObject {
   }
 }
 
+class FakeRectangle {
+  constructor(x, y, width, height) {
+    Object.assign(this, { x, y, width, height });
+  }
+}
+
 class FakeGraphics extends FakeDisplayObject {
   beginFill() { return this; }
   drawRect() { return this; }
@@ -70,7 +76,8 @@ test('route arrows confirm movement only with a left-button tap', () => {
     Container: FakeContainer,
     Graphics: FakeGraphics,
     Text: FakeText,
-    TextStyle: class {}
+    TextStyle: class {},
+    Rectangle: FakeRectangle
   };
   globalThis.canvas = {
     controls,
@@ -95,22 +102,25 @@ test('route arrows confirm movement only with a left-button tap', () => {
   let selected = 0;
   const overlay = new FlightOverlay();
   overlay.render({ cells: [cell] }, () => selected++, 2, { x: 50, y: 50 });
-  const arrow = overlay.container.children.find(child =>
-    child instanceof FakeText && child.handlers.pointertap);
-  assert.ok(arrow);
+  const hitZone = overlay.container.children.find(child => child.handlers.pointertap);
+  assert.ok(hitZone);
+  assert.equal(hitZone.hitArea.x, -50);
+  assert.equal(hitZone.hitArea.y, -50);
+  assert.equal(hitZone.hitArea.width, 100);
+  assert.equal(hitZone.hitArea.height, 100);
 
   let stopped = 0;
   let prevented = 0;
-  const pointerDown = button => arrow.handlers.pointerdown({
+  const pointerDown = button => hitZone.handlers.pointerdown({
     button,
     stopPropagation: () => stopped++
   });
-  const dispatchTap = button => arrow.handlers.pointertap({
+  const dispatchTap = button => hitZone.handlers.pointertap({
     button,
     stopPropagation: () => stopped++,
     preventDefault: () => prevented++
   });
-  arrow.handlers.pointerover({ nativeEvent: { clientX: 100, clientY: 100 } });
+  hitZone.handlers.pointerover({ nativeEvent: { clientX: 100, clientY: 100 } });
   assert.equal(tooltip.hidden, false);
   pointerDown(0);
   dispatchTap(0);

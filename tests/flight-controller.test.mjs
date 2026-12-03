@@ -128,6 +128,61 @@ test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees',
   assert.equal(controller.state.remainingMovement, 35);
 });
 
+test('a 180-degree maneuver preserves movement and keeps the flight fan active', () => {
+  globalThis.game = { user: { isGM: false } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  globalThis.canvas = {
+    scene: { grid: { units: 'ft', distance: 5 } },
+    grid: { type: 1, size: 100, getOffset: () => ({ i: 0, j: 0 }) }
+  };
+  const token = {
+    actor: { testUserPermission: () => true },
+    center: { x: 50, y: 50 },
+    document: {
+      elevation: 0,
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      setFlag: async () => {}
+    }
+  };
+  let renderedFan = null;
+  const controller = new FlightController({
+    token,
+    state: {
+      active: false,
+      stopped: true,
+      heading: 2,
+      selectedSpeed: 60,
+      elevation: 0,
+      targetElevation: 0,
+      spentThisFly: 10,
+      remainingMovement: 35,
+      distanceSinceTurn: 10,
+      diagonalParity: 1,
+      maneuverAllowance: 2,
+      maneuverAllowanceUsed: 0
+    },
+    overlay: {
+      clear() {},
+      render(fan) { renderedFan = fan; }
+    }
+  });
+
+  assert.equal(controller.reverse(), true);
+  assert.equal(controller.state.active, true);
+  assert.equal(controller.state.stopped, false);
+  assert.equal(controller.state.heading, 6);
+  assert.equal(controller.state.remainingMovement, 35);
+  assert.equal(controller.state.spentThisFly, 10);
+  assert.equal(controller.state.maneuverAllowanceUsed, 1);
+  assert.ok(renderedFan.cells.length > 0);
+});
+
 test('waits for GALC to change levels before committing the next flight step', async () => {
   const scene = {
     flags: { galc: { behavior: 'on' } },
