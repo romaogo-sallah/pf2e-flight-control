@@ -48,7 +48,43 @@ test('checks elevated movement between the centers of simulated grid cells', () 
   ), true);
   assert.deepEqual(collisionTest, {
     destination: { x: 250, y: 250, elevation: 10 },
-    options: { origin: { x: 150, y: 250, elevation: 5 }, mode: 'any' }
+    options: {
+      origin: { x: 150, y: 250, elevation: 5 },
+      type: 'move',
+      mode: 'any'
+    }
+  });
+});
+
+test('uses Levels 3D collision checks across elevation boundaries', () => {
+  globalThis.canvas = {
+    grid: {
+    getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  let collisionTest = null;
+  globalThis.CONFIG = {
+    Levels: {
+    API: {
+      testCollision: (origin, destination, type, options) => {
+        collisionTest = { origin, destination, type, options };
+        return { x: 200, y: 250, z: 7 };
+      }
+    }
+    }
+  };
+  const token = { checkCollision: () => assert.fail('Levels 3D collision API should be used') };
+
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 5 },
+    { x: 2, y: 2, elevation: 10 }
+  ), true);
+  assert.deepEqual(collisionTest, {
+    origin: { x: 150, y: 250, z: 5 },
+    destination: { x: 250, y: 250, z: 10 },
+    type: 'move',
+    options: { source: token }
   });
 });
 

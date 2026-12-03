@@ -42,13 +42,20 @@ export function getCellCenterPoint(cell) {
 }
 
 export function isTokenMovementBlocked(token, from, to) {
+  const levelsApi = globalThis.CONFIG?.Levels?.API;
+  const hasLevelsCollision = typeof levelsApi?.testCollision === 'function';
+  if (!hasLevelsCollision && typeof token?.checkCollision !== 'function') return false;
+  const origin = { ...getCellCenterPoint(from), z: from.elevation };
+  const destination = { ...getCellCenterPoint(to), z: to.elevation };
+  if (hasLevelsCollision) {
+    return Boolean(levelsApi.testCollision(origin, destination, 'move', { source: token }));
+  }
   if (typeof token?.checkCollision !== 'function') return false;
-  const origin = getCellCenterPoint(from);
-  const destination = getCellCenterPoint(to);
   return Boolean(token.checkCollision(
-    { ...destination, elevation: to.elevation },
+    { x: destination.x, y: destination.y, elevation: to.elevation },
     {
-      origin: { ...origin, elevation: from.elevation },
+      origin: { x: origin.x, y: origin.y, elevation: from.elevation },
+      type: 'move',
       mode: 'any'
     }
   ));
