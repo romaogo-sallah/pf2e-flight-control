@@ -88,6 +88,44 @@ test('uses Levels 3D collision checks across elevation boundaries', () => {
   });
 });
 
+test('checks walls on other Levels using their actual vertical ranges', () => {
+  globalThis.canvas = {
+    grid: {
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  globalThis.CONFIG = {};
+  globalThis.CONST = {
+    WALL_MOVEMENT_TYPES: { NONE: 0 },
+    WALL_DOOR_STATES: { OPEN: 1 }
+  };
+  const scene = {
+    walls: {
+      contents: [{
+        c: [200, 0, 200, 500],
+        elevation: 0,
+        move: 1,
+        flags: { levels: { rangeTop: 20 } }
+      }]
+    }
+  };
+  const token = {
+    document: { parent: scene },
+    checkCollision: () => false
+  };
+
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 35 },
+    { x: 2, y: 2, elevation: 30 }
+  ), false);
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 25 },
+    { x: 2, y: 2, elevation: 15 }
+  ), true);
+});
+
 test('uses committed coordinates for fan position and the rendered center for the marker', () => {
   globalThis.canvas = {
     grid: {

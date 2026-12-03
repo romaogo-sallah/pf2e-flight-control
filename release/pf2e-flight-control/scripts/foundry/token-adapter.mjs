@@ -41,24 +41,96 @@ export function getCellCenterPoint(cell) {
   return canvas.grid.getCenterPoint({ i: cell.y, j: cell.x });
 }
 
+function getSceneWallDocuments(scene) {
+  const walls = scene?.walls;
+  if (Array.isArray(walls?.contents)) return walls.contents;
+  if (typeof walls?.values === 'function') return Array.from(walls.values());
+  return Array.isArray(walls) ? walls : [];
+}
+
+function getWallIntersectionElevation(wall, from, to) {
+  const coordinates = wall?.c ?? wall?._source?.c;
+  if (!Array.isArray(coordinates) || coordinates.length < 4 ||
+      !coordinates.slice(0, 4).every(Number.isFinite)) return null;
+
+  const [wallX1, wallY1, wallX2, wallY2] = coordinates;
+  const pathX = to.x - from.x;
+  const pathY = to.y - from.y;
+  const wallX = wallX2 - wallX1;
+  const wallY = wallY2 - wallY1;
+  const denominator = pathX * wallY - pathY * wallX;
+  if (Math.abs(denominator) < Number.EPSILON) return null;
+
+  const offsetX = wallX1 - from.x;
+  const offsetY = wallY1 - from.y;
+  const pathRatio = (offsetX * wallY - offsetY * wallX) / denominator;
+  const wallRatio = (offsetX * pathY - offsetY * pathX) / denominator;
+  if (pathRatio < 0 || pathRatio > 1 || wallRatio < 0 || wallRatio > 1) return null;
+  return from.elevation + (to.elevation - from.elevation) * pathRatio;
+}
+
+function isSceneWallBlockingMovement(walls, from, to) {
+  const noMovement = globalThis.CONST?.WALL_MOVEMENT_TYPES?.NONE;
+  const openDoor = globalThis.CONST?.WALL_DOOR_STATES?.OPEN;
+  for (const wall of walls) {
+    const document = wall?.document ?? wall;
+    if (noMovement !== undefined && document.move === noMovement) continue;
+    if (openDoor !== undefined && document.door && document.ds === openDoor) continue;
+    const bottom = Number.isFinite(document.elevation)
+      ? document.elevation
+      : Number.isFinite(document.flags?.levels?.rangeBottom)
+        ? document.flags.levels.rangeBottom
+        : -Infinity;
+    const top = Number.isFinite(document.flags?.levels?.rangeTop)
+      ? document.flags.levels.rangeTop
+      : Infinity;
+    if (Math.max(from.elevation, to.elevation) < bottom ||
+        Math.min(from.elevation, to.elevation) > top) continue;
+    const placeable = document.object ?? wall?.object;
+    if (placeable?.direction &&
+        typeof placeable.isDirectionBetweenAngles === 'function') {
+      const direction = Math.atan2(to.y - from.y, to.x - from.x);
+      if (!placeable.isDirectionBetweenAngles(
+        direction - Math.PI / 2,
+        direction + Math.PI / 2
+      )) continue;
+    }
+
+    const elevation = getWallIntersectionElevation(document, from, to);
+    if (elevation === null) continue;
+    if (elevation >= bottom && elevation <= top) return true;
+  }
+  return false;
+}
+
 export function isTokenMovementBlocked(token, from, to) {
   const levelsApi = globalThis.CONFIG?.Levels?.API;
   const hasLevelsCollision = typeof levelsApi?.testCollision === 'function';
-  if (!hasLevelsCollision && typeof token?.checkCollision !== 'function') return false;
+  const sceneWalls = getSceneWallDocuments(
+    token?.document?.parent ?? canvas?.scene
+  );
+  if (!hasLevelsCollision &&
+      typeof token?.checkCollision !== 'function' &&
+      sceneWalls.length === 0) return false;
   const origin = { ...getCellCenterPoint(from), z: from.elevation };
   const destination = { ...getCellCenterPoint(to), z: to.elevation };
-  if (hasLevelsCollision) {
-    return Boolean(levelsApi.testCollision(origin, destination, 'move', { source: token }));
+  if (hasLevelsCollision &&
+      levelsApi.testCollision(origin, destination, 'move', { source: token })) {
+    return true;
   }
-  if (typeof token?.checkCollision !== 'function') return false;
-  return Boolean(token.checkCollision(
-    { x: destination.x, y: destination.y, elevation: to.elevation },
-    {
-      origin: { x: origin.x, y: origin.y, elevation: from.elevation },
-      type: 'move',
-      mode: 'any'
-    }
-  ));
+  if (typeof token?.checkCollision === 'function' && token.checkCollision(
+      { x: destination.x, y: destination.y, elevation: to.elevation },
+      {
+        origin: { x: origin.x, y: origin.y, elevation: from.elevation },
+        type: 'move',
+        mode: 'any'
+      }
+    )) return true;
+  return isSceneWallBlockingMovement(
+    sceneWalls,
+    { ...origin, elevation: from.elevation },
+    { ...destination, elevation: to.elevation }
+  );
 }
 
 export function getGridDistanceFeet() {

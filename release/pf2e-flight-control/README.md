@@ -51,7 +51,8 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.17 checks each simulated flight step against Foundry walls and stops routes at blocked edges.
 - Version 0.1.18 replaces Land and Exit with Fall, which moves to the nearest lower surface and applies PF2e fall damage.
 - Version 0.1.19 syncs current altitude with manual token elevation changes, allows selecting a lower landing Level, prompts for Arrest a Fall, and applies prone when fall damage reduces the actor's durability.
-- Version 0.1.20 checks simulated steps with 3D Levels collision data so walls crossing the route's actual elevation block movement.
+- Version 0.1.20 explicitly uses Foundry's movement collision mode for each simulated step.
+- Version 0.1.21 checks scene wall elevations and ranges directly, including walls assigned to a different Level.
 
 ## GALC compatibility
 
