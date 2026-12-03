@@ -89,6 +89,7 @@ function syncSelectedToken() {
     hud = new FlightHud(controller);
     controller.hud = hud;
   }
+  controller.overlay?.setDirectionMarkerVisible(hud.isOpen);
   hud.render();
   const position = getTokenGridPosition(token);
   if (position) {

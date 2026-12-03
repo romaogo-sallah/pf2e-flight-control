@@ -5,6 +5,7 @@ export class FlightOverlay {
   constructor() {
     this.container = null;
     this.directionMarker = null;
+    this.directionMarkerVisible = true;
     this.clickHandler = null;
   }
 
@@ -123,11 +124,18 @@ export class FlightOverlay {
         align: 'center'
       }));
       this.directionMarker.anchor.set(0.5);
+      this.directionMarker.eventMode = 'none';
       this.container.addChild(this.directionMarker);
     }
+    this.directionMarker.visible = this.directionMarkerVisible;
     this.directionMarker.position.set(origin.x, origin.y);
     this.directionMarker.rotation = arrowRotationForRelativeTurn(0, fanHeading);
     this.container.setChildIndex(this.directionMarker, this.container.children.length - 1);
+  }
+
+  setDirectionMarkerVisible(visible) {
+    this.directionMarkerVisible = Boolean(visible);
+    if (this.directionMarker) this.directionMarker.visible = this.directionMarkerVisible;
   }
 
   showTooltip(cell, event) {

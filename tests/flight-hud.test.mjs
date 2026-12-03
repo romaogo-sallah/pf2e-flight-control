@@ -38,8 +38,12 @@ function fakeElement() {
 
 test('HUD can close, reopen, minimize, and restore', () => {
   const element = fakeElement();
+  const markerVisibility = [];
   const controller = {
     token: { actor: {} },
+    overlay: {
+      setDirectionMarkerVisible: visible => markerVisibility.push(visible)
+    },
     state: {
       heading: 0,
       selectedSpeed: 30,
@@ -56,10 +60,12 @@ test('HUD can close, reopen, minimize, and restore', () => {
 
   hud.close();
   assert.equal(element.hidden, true);
+  assert.deepEqual(markerVisibility, [false]);
 
   hud.open();
   assert.equal(element.hidden, false);
   assert.equal(hud.isMinimized, false);
+  assert.deepEqual(markerVisibility, [false, true]);
 
   hud.toggleMinimized();
   assert.equal(element.classes.has('is-minimized'), true);

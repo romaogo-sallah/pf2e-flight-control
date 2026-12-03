@@ -41,6 +41,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.9 places the route preview tooltip beside the mouse pointer and keeps it within the viewport.
 - Version 0.1.10 hides the route preview tooltip immediately when movement is confirmed.
 - Version 0.1.11 keeps the flight fan active after a 180-degree maneuver without spending movement, and makes each route square clickable across its full area.
+- Version 0.1.12 makes the blue heading marker pass clicks through to the token and hides it while the Flight Control panel is closed.
 
 ## GALC compatibility
 

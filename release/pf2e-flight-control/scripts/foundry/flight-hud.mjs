@@ -107,11 +107,13 @@ export class FlightHud {
   open() {
     this.isOpen = true;
     this.isMinimized = false;
+    this.controller.overlay?.setDirectionMarkerVisible(true);
     this.render();
   }
 
   close() {
     this.isOpen = false;
+    this.controller.overlay?.setDirectionMarkerVisible(false);
     if (this.element) this.element.hidden = true;
   }
 

@@ -108,6 +108,12 @@ test('route arrows confirm movement only with a left-button tap', () => {
   assert.equal(hitZone.hitArea.y, -50);
   assert.equal(hitZone.hitArea.width, 100);
   assert.equal(hitZone.hitArea.height, 100);
+  assert.equal(overlay.directionMarker.eventMode, 'none');
+
+  overlay.setDirectionMarkerVisible(false);
+  assert.equal(overlay.directionMarker.visible, false);
+  overlay.setDirectionMarkerVisible(true);
+  assert.equal(overlay.directionMarker.visible, true);
 
   let stopped = 0;
   let prevented = 0;
