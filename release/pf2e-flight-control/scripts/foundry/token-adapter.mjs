@@ -48,6 +48,13 @@ function getSceneWallDocuments(scene) {
   return Array.isArray(walls) ? walls : [];
 }
 
+function getSceneLevelDocuments(scene) {
+  const levels = scene?.levels;
+  if (Array.isArray(levels?.contents)) return levels.contents;
+  if (typeof levels?.values === 'function') return Array.from(levels.values());
+  return Array.isArray(levels) ? levels : [];
+}
+
 function getWallIntersectionElevation(wall, from, to) {
   const coordinates = wall?.c ?? wall?._source?.c;
   if (!Array.isArray(coordinates) || coordinates.length < 4 ||
@@ -69,21 +76,31 @@ function getWallIntersectionElevation(wall, from, to) {
   return from.elevation + (to.elevation - from.elevation) * pathRatio;
 }
 
-function isSceneWallBlockingMovement(walls, from, to) {
+function getWallElevationRange(document, levels) {
+  const bottom = Number.isFinite(document.elevation)
+    ? document.elevation
+    : Number.isFinite(document.flags?.levels?.rangeBottom)
+      ? document.flags.levels.rangeBottom
+      : -Infinity;
+  let top = document.flags?.levels?.rangeTop;
+  if (!Number.isFinite(top)) {
+    const levelTops = levels
+      .filter(level => level.elevation?.bottom === bottom)
+      .map(level => level.elevation?.top)
+      .filter(Number.isFinite);
+    top = levelTops.length > 0 ? Math.max(...levelTops) : Infinity;
+  }
+  return { bottom, top };
+}
+
+function isSceneWallBlockingMovement(walls, levels, from, to) {
   const noMovement = globalThis.CONST?.WALL_MOVEMENT_TYPES?.NONE;
   const openDoor = globalThis.CONST?.WALL_DOOR_STATES?.OPEN;
   for (const wall of walls) {
     const document = wall?.document ?? wall;
     if (noMovement !== undefined && document.move === noMovement) continue;
     if (openDoor !== undefined && document.door && document.ds === openDoor) continue;
-    const bottom = Number.isFinite(document.elevation)
-      ? document.elevation
-      : Number.isFinite(document.flags?.levels?.rangeBottom)
-        ? document.flags.levels.rangeBottom
-        : -Infinity;
-    const top = Number.isFinite(document.flags?.levels?.rangeTop)
-      ? document.flags.levels.rangeTop
-      : Infinity;
+    const { bottom, top } = getWallElevationRange(document, levels);
     if (Math.max(from.elevation, to.elevation) < bottom ||
         Math.min(from.elevation, to.elevation) > top) continue;
     const placeable = document.object ?? wall?.object;
@@ -103,17 +120,21 @@ function isSceneWallBlockingMovement(walls, from, to) {
   return false;
 }
 
-export function isTokenMovementBlocked(token, from, to) {
+function isSurfaceTransitionBlocked(scene, from, to) {
+  if (from.elevation === to.elevation ||
+      typeof scene?.testSurfaceCollision !== 'function') return false;
+  return Boolean(scene.testSurfaceCollision(
+    { x: from.x, y: from.y, elevation: from.elevation },
+    { x: to.x, y: to.y, elevation: to.elevation },
+    { type: 'move', mode: 'any' }
+  ));
+}
+
+function isCollisionSegmentBlocked(token, scene, walls, levels, from, to) {
   const levelsApi = globalThis.CONFIG?.Levels?.API;
   const hasLevelsCollision = typeof levelsApi?.testCollision === 'function';
-  const sceneWalls = getSceneWallDocuments(
-    token?.document?.parent ?? canvas?.scene
-  );
-  if (!hasLevelsCollision &&
-      typeof token?.checkCollision !== 'function' &&
-      sceneWalls.length === 0) return false;
-  const origin = { ...getCellCenterPoint(from), z: from.elevation };
-  const destination = { ...getCellCenterPoint(to), z: to.elevation };
+  const origin = { x: from.x, y: from.y, z: from.elevation };
+  const destination = { x: to.x, y: to.y, z: to.elevation };
   if (hasLevelsCollision &&
       levelsApi.testCollision(origin, destination, 'move', { source: token })) {
     return true;
@@ -127,9 +148,41 @@ export function isTokenMovementBlocked(token, from, to) {
       }
     )) return true;
   return isSceneWallBlockingMovement(
-    sceneWalls,
+    walls,
+    levels,
     { ...origin, elevation: from.elevation },
     { ...destination, elevation: to.elevation }
+  );
+}
+
+export function isTokenMovementBlocked(token, from, to, targetElevation = to.elevation) {
+  const scene = token?.document?.parent ?? canvas?.scene;
+  const walls = getSceneWallDocuments(scene);
+  const levels = getSceneLevelDocuments(scene);
+  const hasLevelsCollision = typeof globalThis.CONFIG?.Levels?.API?.testCollision === 'function';
+  const hasSurfaceCollision = typeof scene?.testSurfaceCollision === 'function';
+  if (!hasLevelsCollision &&
+      typeof token?.checkCollision !== 'function' &&
+      walls.length === 0 &&
+      !hasSurfaceCollision) return false;
+
+  const fromCenter = getCellCenterPoint(from);
+  const toCenter = getCellCenterPoint(to);
+  const actualFrom = { ...fromCenter, elevation: from.elevation };
+  const actualTo = { ...toCenter, elevation: to.elevation };
+  if (isSurfaceTransitionBlocked(scene, actualFrom, actualTo) ||
+      isCollisionSegmentBlocked(token, scene, walls, levels, actualFrom, actualTo)) {
+    return true;
+  }
+
+  if (targetElevation === from.elevation && targetElevation === to.elevation) return false;
+  return isCollisionSegmentBlocked(
+    token,
+    scene,
+    walls,
+    levels,
+    { ...fromCenter, elevation: targetElevation },
+    { ...toCenter, elevation: targetElevation }
   );
 }
 

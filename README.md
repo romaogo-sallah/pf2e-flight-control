@@ -53,6 +53,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.19 syncs current altitude with manual token elevation changes, allows selecting a lower landing Level, prompts for Arrest a Fall, and applies prone when fall damage reduces the actor's durability.
 - Version 0.1.20 explicitly uses Foundry's movement collision mode for each simulated step.
 - Version 0.1.21 checks scene wall elevations and ranges directly, including walls assigned to a different Level.
+- Version 0.1.22 checks fan squares at the target altitude and separately validates climb/descent segments against walls and surfaces.
 
 ## GALC compatibility
 

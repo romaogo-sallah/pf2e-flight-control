@@ -116,7 +116,12 @@ export class FlightController {
         { i: step.from.y, j: step.from.x },
         { i: step.to.y, j: step.to.x }
       ) ?? true;
-      return adjacent && !isTokenMovementBlocked(this.token, step.from, step.to);
+      return adjacent && !isTokenMovementBlocked(
+        this.token,
+        step.from,
+        step.to,
+        this.state.targetElevation
+      );
     });
     this.overlay?.render(
       fan,
