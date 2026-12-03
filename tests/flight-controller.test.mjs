@@ -163,6 +163,63 @@ test('does not start or render flight controls when a non-fly movement mode is s
   assert.equal(rendered, 0);
 });
 
+test('flight fan stops at blocking walls and does not simulate beyond them', () => {
+  globalThis.game = { user: { isGM: true } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 }
+  };
+  globalThis.canvas = {
+    scene: { grid: { units: 'ft', distance: 5 } },
+    grid: {
+      type: 1,
+      size: 100,
+      getOffset: ({ x, y }) => ({ i: Math.floor(y / 100), j: Math.floor(x / 100) }),
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 }),
+      isAdjacent: () => true
+    }
+  };
+  const token = {
+    actor: { system: { movement: { speeds: { fly: { value: 30 } } } } },
+    document: {
+      elevation: 10,
+      movementAction: 'fly',
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1
+    },
+    checkCollision(destination, { origin, mode }) {
+      assert.equal(mode, 'any');
+      return origin.x < 100 && destination.x >= 100;
+    }
+  };
+  let renderedFan = null;
+  const controller = new FlightController({
+    token,
+    state: {
+      active: true,
+      selectedSpeed: 30,
+      remainingMovement: 30,
+      spentThisFly: 0,
+      heading: 6,
+      elevation: 10,
+      targetElevation: 10,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: {
+      clear() {},
+      render(fan) { renderedFan = fan; }
+    }
+  });
+
+  const fan = controller.refresh();
+  assert.ok(fan.cells.length > 0);
+  assert.ok(fan.cells.every(cell => cell.x <= 0));
+  assert.equal(renderedFan, fan);
+});
+
 test('mid-flight course changes cost a maneuver and cannot reverse 180 degrees', () => {
   globalThis.game = { user: { isGM: false } };
   globalThis.CONST = {

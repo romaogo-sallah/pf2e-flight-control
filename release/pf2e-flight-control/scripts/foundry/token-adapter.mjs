@@ -41,6 +41,19 @@ export function getCellCenterPoint(cell) {
   return canvas.grid.getCenterPoint({ i: cell.y, j: cell.x });
 }
 
+export function isTokenMovementBlocked(token, from, to) {
+  if (typeof token?.checkCollision !== 'function') return false;
+  const origin = getCellCenterPoint(from);
+  const destination = getCellCenterPoint(to);
+  return Boolean(token.checkCollision(
+    { ...destination, elevation: to.elevation },
+    {
+      origin: { ...origin, elevation: from.elevation },
+      mode: 'any'
+    }
+  ));
+}
+
 export function getGridDistanceFeet() {
   if (canvas?.grid?.type !== CONST.GRID_TYPES.SQUARE) return null;
   const units = canvas.scene?.grid?.units;

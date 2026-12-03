@@ -4,6 +4,7 @@ import {
   getCellCenterPoint,
   getActorMaxFlySpeed,
   isFlyMovementSelected,
+  isTokenMovementBlocked,
   getTokenPixelCenter
 } from './token-adapter.mjs';
 import { changeSelectedSpeed, serializeFlightState, startFlyBudget } from '../core/flight-state.mjs';
@@ -37,11 +38,13 @@ export class FlightController {
       this.overlay?.clear();
       return null;
     }
-    const fan = generateFoundryFan(this.token, this.state, step =>
-      canvas?.grid?.isAdjacent?.(
+    const fan = generateFoundryFan(this.token, this.state, step => {
+      const adjacent = canvas?.grid?.isAdjacent?.(
         { i: step.from.y, j: step.from.x },
         { i: step.to.y, j: step.to.x }
-      ) ?? true);
+      ) ?? true;
+      return adjacent && !isTokenMovementBlocked(this.token, step.from, step.to);
+    });
     this.overlay?.render(
       fan,
       cell => this.commitRoute(cell),

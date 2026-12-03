@@ -47,6 +47,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.14 retains up to five committed moves in the Undo history.
 - Version 0.1.15 only enables Flight Control for tokens with a calculated fly speed.
 - Version 0.1.16 requires Fly to be the token's current movement mode and reacts when that selection changes.
+- Version 0.1.17 checks each simulated flight step against Foundry walls and stops routes at blocked edges.
 
 ## GALC compatibility
 

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getCellCenterPoint,
+  isTokenMovementBlocked,
   getTokenGridPosition,
   getTokenPixelCenter
 } from '../scripts/foundry/token-adapter.mjs';
@@ -24,6 +25,31 @@ test('maps Foundry row/column offsets to east/south engine coordinates', () => {
 
   assert.deepEqual(getTokenGridPosition(token), { x: 2, y: 4 });
   assert.deepEqual(getCellCenterPoint({ x: 2, y: 4 }), { x: 250, y: 450 });
+});
+
+test('checks elevated movement between the centers of simulated grid cells', () => {
+  globalThis.canvas = {
+    grid: {
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  let collisionTest = null;
+  const token = {
+    checkCollision: (destination, options) => {
+      collisionTest = { destination, options };
+      return true;
+    }
+  };
+
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 5 },
+    { x: 2, y: 2, elevation: 10 }
+  ), true);
+  assert.deepEqual(collisionTest, {
+    destination: { x: 250, y: 250, elevation: 10 },
+    options: { origin: { x: 150, y: 250, elevation: 5 }, mode: 'any' }
+  });
 });
 
 test('uses committed coordinates for fan position and the rendered center for the marker', () => {
