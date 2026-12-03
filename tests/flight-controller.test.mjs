@@ -220,6 +220,72 @@ test('flight fan stops at blocking walls and does not simulate beyond them', () 
   assert.equal(renderedFan, fan);
 });
 
+test('flight fan changes when its target altitude crosses a wall height range', () => {
+  globalThis.game = { user: { isGM: true } };
+  globalThis.CONST = {
+    GRID_TYPES: { SQUARE: 1 },
+    DOCUMENT_PERMISSION_LEVELS: { OWNER: 3 },
+    WALL_MOVEMENT_TYPES: { NONE: 0 }
+  };
+  const scene = {
+    grid: { units: 'ft', distance: 5 },
+    levels: [{ elevation: { bottom: 20, top: 900 } }],
+    walls: {
+      contents: [{
+        c: [200, -5000, 200, 5000],
+        elevation: 0,
+        move: 1,
+        flags: { 'wall-height': { bottom: 0, top: 20 } }
+      }]
+    }
+  };
+  globalThis.canvas = {
+    scene,
+    grid: {
+      type: 1,
+      size: 100,
+      getOffset: ({ x, y }) => ({ i: Math.floor(y / 100), j: Math.floor(x / 100) }),
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 }),
+      isAdjacent: () => true
+    }
+  };
+  globalThis.CONFIG = {};
+  const token = {
+    actor: { system: { movement: { speeds: { fly: { value: 60 } } } } },
+    document: {
+      parent: scene,
+      elevation: 35,
+      movementAction: 'fly',
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1
+    },
+    checkCollision: () => false
+  };
+  const controller = new FlightController({
+    token,
+    state: {
+      active: true,
+      selectedSpeed: 60,
+      remainingMovement: 60,
+      spentThisFly: 0,
+      heading: 0,
+      elevation: 35,
+      targetElevation: 35,
+      distanceSinceTurn: 0,
+      diagonalParity: 0
+    },
+    overlay: { clear() {}, render() {} }
+  });
+
+  const aboveWallFan = controller.refresh();
+  assert.ok(aboveWallFan.cells.some(cell => cell.x >= 2));
+  const belowWallFan = controller.setTargetElevation(5);
+  assert.ok(belowWallFan.cells.length > 0);
+  assert.ok(belowWallFan.cells.every(cell => cell.x < 2));
+});
+
 test('refresh synchronizes current altitude after a manual token elevation change', () => {
   const document = { elevation: 25 };
   const controller = new FlightController({
