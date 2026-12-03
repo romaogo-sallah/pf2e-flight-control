@@ -82,6 +82,7 @@ export class FlightOverlay {
         event?.stopPropagation?.();
         event?.preventDefault?.();
         if (event?.button !== 0) return;
+        this.hideTooltip();
         onSelect?.(cell);
       });
       if (cell.options.length > 1) {

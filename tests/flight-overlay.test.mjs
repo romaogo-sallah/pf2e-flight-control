@@ -59,6 +59,12 @@ class FakeText extends FakeDisplayObject {
 }
 
 test('route arrows confirm movement only with a left-button tap', () => {
+  const tooltip = { hidden: true, style: {} };
+  globalThis.document = {
+    querySelector: selector =>
+      selector === '#pf2e-flight-control-tooltip' ? tooltip : null
+  };
+  globalThis.window = { innerWidth: 800, innerHeight: 600 };
   const controls = new FakeContainer();
   globalThis.PIXI = {
     Container: FakeContainer,
@@ -104,8 +110,11 @@ test('route arrows confirm movement only with a left-button tap', () => {
     stopPropagation: () => stopped++,
     preventDefault: () => prevented++
   });
+  arrow.handlers.pointerover({ nativeEvent: { clientX: 100, clientY: 100 } });
+  assert.equal(tooltip.hidden, false);
   pointerDown(0);
   dispatchTap(0);
+  assert.equal(tooltip.hidden, true);
   pointerDown(2);
   dispatchTap(2);
 

@@ -39,6 +39,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.7 adds a movable, minimizable and closable flight panel with a Token Controls reopen button, and synchronizes elevation steps with GALC auto-level changes.
 - Version 0.1.8 resets maneuver usage when a new Fly budget starts and remembers the panel position per client across Foundry restarts.
 - Version 0.1.9 places the route preview tooltip beside the mouse pointer and keeps it within the viewport.
+- Version 0.1.10 hides the route preview tooltip immediately when movement is confirmed.
 
 ## GALC compatibility
 
