@@ -163,6 +163,50 @@ test('checks horizontal fan squares at the target altitude', () => {
   ), true);
 });
 
+test('uses wall-height ranges when checking walls across Levels', () => {
+  globalThis.canvas = {
+    grid: {
+      getCenterPoint: ({ i, j }) => ({ x: (j + 0.5) * 100, y: (i + 0.5) * 100 })
+    }
+  };
+  globalThis.CONFIG = {};
+  globalThis.CONST = { WALL_MOVEMENT_TYPES: { NONE: 0 } };
+  const scene = {
+    levels: [{ elevation: { bottom: 20, top: 900 } }],
+    walls: {
+      contents: [{
+        c: [200, 0, 200, 500],
+        elevation: 0,
+        move: 1,
+        flags: { 'wall-height': { bottom: 0, top: 20 } }
+      }]
+    }
+  };
+  const token = {
+    document: { parent: scene },
+    checkCollision: () => false
+  };
+
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 35 },
+    { x: 2, y: 2, elevation: 35 },
+    35
+  ), false);
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 25 },
+    { x: 2, y: 2, elevation: 15 },
+    15
+  ), true);
+  assert.equal(isTokenMovementBlocked(
+    token,
+    { x: 1, y: 2, elevation: 0 },
+    { x: 2, y: 2, elevation: 0 },
+    0
+  ), true);
+});
+
 test('checks surface collisions on climb and descent segments', () => {
   globalThis.canvas = {
     grid: {

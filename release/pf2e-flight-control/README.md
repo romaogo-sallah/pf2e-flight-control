@@ -54,6 +54,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.20 explicitly uses Foundry's movement collision mode for each simulated step.
 - Version 0.1.21 checks scene wall elevations and ranges directly, including walls assigned to a different Level.
 - Version 0.1.22 checks fan squares at the target altitude and separately validates climb/descent segments against walls and surfaces.
+- Version 0.1.23 honors explicit wall-height bottom and top ranges used by Levels 7.
 
 ## GALC compatibility
 

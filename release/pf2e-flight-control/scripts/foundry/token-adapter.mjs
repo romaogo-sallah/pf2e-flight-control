@@ -55,6 +55,12 @@ function getSceneLevelDocuments(scene) {
   return Array.isArray(levels) ? levels : [];
 }
 
+function getElevationFlag(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const elevation = Number(value);
+  return Number.isNaN(elevation) ? null : elevation;
+}
+
 function getWallIntersectionElevation(wall, from, to) {
   const coordinates = wall?.c ?? wall?._source?.c;
   if (!Array.isArray(coordinates) || coordinates.length < 4 ||
@@ -77,13 +83,14 @@ function getWallIntersectionElevation(wall, from, to) {
 }
 
 function getWallElevationRange(document, levels) {
-  const bottom = Number.isFinite(document.elevation)
-    ? document.elevation
-    : Number.isFinite(document.flags?.levels?.rangeBottom)
-      ? document.flags.levels.rangeBottom
-      : -Infinity;
-  let top = document.flags?.levels?.rangeTop;
-  if (!Number.isFinite(top)) {
+  const wallHeight = document.flags?.['wall-height'];
+  const bottom = getElevationFlag(wallHeight?.bottom) ??
+    getElevationFlag(document.elevation) ??
+    getElevationFlag(document.flags?.levels?.rangeBottom) ??
+    -Infinity;
+  let top = getElevationFlag(wallHeight?.top) ??
+    getElevationFlag(document.flags?.levels?.rangeTop);
+  if (top === null) {
     const levelTops = levels
       .filter(level => level.elevation?.bottom === bottom)
       .map(level => level.elevation?.top)
