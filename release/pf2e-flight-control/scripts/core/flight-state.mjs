@@ -20,7 +20,8 @@ export function createFlightState(token, actorMaxSpeed = 60) {
     turnSide: 0,
     maneuverAllowance: 1,
     maneuverAllowanceUsed: 0,
-    undo: null
+    undo: null,
+    undoHistory: []
   }, actorMaxSpeed);
 }
 

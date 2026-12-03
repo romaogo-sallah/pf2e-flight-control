@@ -43,6 +43,7 @@ Alternatively, extract the release ZIP contents into `Data/modules/pf2e-flight-c
 - Version 0.1.11 keeps the flight fan active after a 180-degree maneuver without spending movement, and makes each route square clickable across its full area.
 - Version 0.1.12 makes the blue heading marker pass clicks through to the token and hides it while the Flight Control panel is closed.
 - Version 0.1.13 makes Undo restore the token's position and elevation before the last committed move.
+- Version 0.1.14 retains up to five committed moves in the Undo history.
 
 ## GALC compatibility
 
@@ -61,7 +62,7 @@ These defaults are not claims of PF2e RAW and require owner review:
 | Manual course change | Free before movement or after Hover; mid-Fly changes up to 90° cost one Maneuver in Flight allowance and reset turn-distance accumulation |
 | Hover | Zero-movement Fly action; ends active budget; does not consume maneuver allowance |
 | Landing | GM-confirmed elevation; no assumed terrain surface or pure-vertical route |
-| Undo | Restores the token's prior position and local flight state after the last committed route |
+| Undo | Restores the token's prior position and local flight state; keeps up to five committed routes |
 | Elevation | 5-foot increments toward the target before horizontal continuation |
 
 The module does not automate reactions, fall consequences, airborne maintenance or native action-tracking. When PF2e APIs cannot prove an interaction, it defers to GM adjudication.

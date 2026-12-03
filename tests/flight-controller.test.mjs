@@ -183,7 +183,7 @@ test('a 180-degree maneuver preserves movement and keeps the flight fan active',
   assert.ok(renderedFan.cells.length > 0);
 });
 
-test('undo restores the token position and elevation before the last route move', async () => {
+test('undo restores the last five token positions and flight states', async () => {
   globalThis.game = { user: { isGM: true } };
   globalThis.CONST = {
     GRID_TYPES: { SQUARE: 1 },
@@ -232,32 +232,37 @@ test('undo restores the token position and elevation before the last route move'
     overlay: { clear() {}, render() {} }
   });
 
-  await controller.commitRoute({
-    path: [{ x: 2, y: 3, heading: 2, elevation: 5, remaining: 25 }],
-    elevation: 5,
-    heading: 2,
-    remainingMovement: 25,
-    distanceSinceTurn: 5,
-    diagonalParity: 0,
-    turnSide: 0
-  });
+  for (let move = 1; move <= 6; move++) {
+    const remainingMovement = 30 - move * 5;
+    await controller.commitRoute({
+      path: [{
+        x: move + 1,
+        y: 3,
+        heading: 2,
+        elevation: 5,
+        remaining: remainingMovement
+      }],
+      elevation: 5,
+      heading: 2,
+      remainingMovement,
+      distanceSinceTurn: move * 5,
+      diagonalParity: 0,
+      turnSide: 0
+    });
+  }
+  assert.equal(controller.state.undoHistory.length, 5);
+  for (let move = 0; move < 5; move++) {
+    assert.ok(await controller.undo());
+  }
+
+  assert.equal(updates.length, 11);
   assert.deepEqual(
     { x: document.x, y: document.y, elevation: document.elevation },
     { x: 200, y: 300, elevation: 5 }
   );
-
-  await controller.undo();
-
-  assert.deepEqual(updates, [
-    { x: 200, y: 300, elevation: 5 },
-    { x: 100, y: 200, elevation: 0 }
-  ]);
-  assert.deepEqual(
-    { x: document.x, y: document.y, elevation: document.elevation },
-    { x: 100, y: 200, elevation: 0 }
-  );
-  assert.equal(controller.state.remainingMovement, 30);
-  assert.equal(controller.state.undo, null);
+  assert.equal(controller.state.remainingMovement, 25);
+  assert.equal(controller.state.undoHistory.length, 0);
+  assert.equal(await controller.undo(), false);
 });
 
 test('waits for GALC to change levels before committing the next flight step', async () => {

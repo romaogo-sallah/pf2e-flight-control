@@ -9,6 +9,15 @@ import { getActorMaxFlySpeed } from './token-adapter.mjs';
 import { getGalcLevelChangeTarget, waitForGalcLevelChange } from './galc-compat.mjs';
 import { FLIGHT_POLICY } from '../core/flight-policy.mjs';
 
+const MAX_UNDO_HISTORY = 5;
+
+function getUndoHistory(state) {
+  if (Array.isArray(state.undoHistory)) {
+    return state.undoHistory.filter(entry => entry && typeof entry === 'object');
+  }
+  return state.undo && typeof state.undo === 'object' ? [state.undo] : [];
+}
+
 export class FlightController {
   constructor({ token, state, overlay }) {
     this.token = token;
@@ -119,8 +128,11 @@ export class FlightController {
     this.submitting = true;
     try {
       const document = this.token.document;
+      const priorState = serializeFlightState(this.state);
+      delete priorState.undo;
+      delete priorState.undoHistory;
       const prior = {
-        ...serializeFlightState(this.state),
+        ...priorState,
         tokenPosition: {
           x: document.x,
           y: document.y,
@@ -148,7 +160,8 @@ export class FlightController {
             distanceSinceTurn: 0,
             diagonalParity: 0,
             turnSide: 0,
-            undo: null
+            undo: null,
+            undoHistory: []
           };
           await this.persist();
           this.overlay?.clear();
@@ -168,7 +181,8 @@ export class FlightController {
         distanceSinceTurn: cell.distanceSinceTurn,
         diagonalParity: cell.diagonalParity,
         turnSide: cell.turnSide,
-        undo: prior
+        undo: prior,
+        undoHistory: [...getUndoHistory(this.state), prior].slice(-MAX_UNDO_HISTORY)
       };
       await this.persist();
       return this.refresh();
@@ -178,9 +192,14 @@ export class FlightController {
   }
 
   async undo() {
-    if (!this.state.undo || !canControlToken(this.token)) return false;
-    const undo = serializeFlightState(this.state.undo);
-    const { tokenPosition, ...restoredState } = undo;
+    const history = getUndoHistory(this.state);
+    if (!history.length || !canControlToken(this.token)) return false;
+    const undo = serializeFlightState(history[history.length - 1]);
+    const tokenPosition = undo.tokenPosition;
+    delete undo.tokenPosition;
+    delete undo.undo;
+    delete undo.undoHistory;
+    const remainingHistory = history.slice(0, -1);
     const document = this.token.document;
     if (tokenPosition && [tokenPosition.x, tokenPosition.y, tokenPosition.elevation]
       .every(Number.isFinite)) {
@@ -192,9 +211,10 @@ export class FlightController {
       });
       if (targetLevel && !await waitForGalcLevelChange(document, targetLevel)) {
         this.state = {
-          ...restoredState,
+          ...undo,
           active: false,
-          undo: null
+          undo: remainingHistory[remainingHistory.length - 1] ?? null,
+          undoHistory: remainingHistory
         };
         await this.persist();
         this.overlay?.clear();
@@ -204,7 +224,11 @@ export class FlightController {
         return false;
       }
     }
-    this.state = { ...restoredState, undo: null };
+    this.state = {
+      ...undo,
+      undo: remainingHistory[remainingHistory.length - 1] ?? null,
+      undoHistory: remainingHistory
+    };
     await this.persist();
     return this.refresh();
   }
